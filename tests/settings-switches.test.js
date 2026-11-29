@@ -196,13 +196,13 @@ runTest("Cleanup keeps the page-hero toggle beside its other opt-in decluttering
   assert.match(cleanupPanel, /data-i18n="hideEdupageHelp"/);
   for (const checkbox of [
     "HideEducationalGamesCheckbox", "HideTestYourselfCheckbox", "HideInteractiveBlackboardsCheckbox",
-    "HidePhotosCheckbox", "HideRegistrationSurveysCheckbox",
+    "HidePhotosCheckbox", "HideRegistrationSurveysCheckbox", "ee-hide-grades-legend-toggle",
   ]) {
     assert.match(cleanupPanel, new RegExp(`for="${checkbox}"`));
   }
   for (const description of [
     "hideEducationalGamesDesc", "hideTestYourselfDesc", "hideInteractiveBlackboardsDesc",
-    "hidePhotosDesc", "hideRegistrationSurveysDesc",
+    "hidePhotosDesc", "hideRegistrationSurveysDesc", "hideGradesLegendDesc",
   ]) {
     assert.match(cleanupPanel, new RegExp(`data-i18n="${description}"`));
   }

@@ -274,6 +274,18 @@
 
           <div class="setting-row">
             <div>
+              <h3 data-i18n="hideGradesLegend">Hide Grades Legend</h3>
+              <p data-i18n="hideGradesLegendDesc">Hide the explanation of highlighted grades and the last sign-off time below the grades table.</p>
+            </div>
+            <label class="switch switch-compact" for="ee-hide-grades-legend-toggle">
+              <input type="checkbox" id="ee-hide-grades-legend-toggle">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="sr-only" data-i18n="hideGradesLegend">Hide Grades Legend</span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
               <h3 data-i18n="hideLikes">Hide Likes</h3>
               <p data-i18n="hideLikesDesc">Hide like buttons and the Likes tab where EduPage exposes them.</p>
             </div>
@@ -409,13 +421,25 @@
 
           <div class="setting-row">
             <div>
-              <h3><span data-i18n="etestResults">Show My Test Answers</span> <span class="setting-tag setting-tag-wip" data-i18n="wipBadge">WIP</span></h3>
+              <h3 data-i18n="etestResults">Show My Test Answers</h3>
               <p data-i18n="etestResultsDesc">Show your completed eTest answers even when the question view is hidden. Only question visibility is changed; correct-answer highlighting is not forced. Off by default; turning it off restores the normal view.</p>
             </div>
             <label class="switch switch-compact" for="EtestResultsCheckbox">
               <input type="checkbox" id="EtestResultsCheckbox">
               <span class="switch-track" aria-hidden="true"></span>
               <span class="sr-only" data-i18n="toggleEtestResults">Toggle showing my test answers</span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3 data-i18n="etestAssignmentInfo">Test Assignment Info</h3>
+              <p data-i18n="etestAssignmentInfoDesc">See the question count, secure window setting, and answer and score visibility on open test assignments.</p>
+            </div>
+            <label class="switch switch-compact" for="ee-etest-assignment-info-toggle">
+              <input type="checkbox" id="ee-etest-assignment-info-toggle">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="sr-only" data-i18n="etestAssignmentInfo">Test Assignment Info</span>
             </label>
           </div>
 
@@ -476,7 +500,7 @@
           <div class="setting-row">
             <div>
               <h3 data-i18n="gradesSortFilter">Sort and Filter Subjects</h3>
-              <p data-i18n="gradesSortFilterDesc">Add subject search, sorting options, and a control for hiding subjects without grades above the Grades table.</p>
+              <p data-i18n="gradesSortFilterDesc">Find and sort subjects or hide those without grades from the toolbar at the bottom of the Grades view.</p>
             </div>
             <label class="switch switch-compact" for="GradesSortFilterCheckbox">
               <input type="checkbox" id="GradesSortFilterCheckbox">
@@ -488,7 +512,7 @@
           <div class="setting-row">
             <div>
               <h3 data-i18n="gradesExport">Download Grades</h3>
-              <p data-i18n="gradesExportDesc">Add CSV, TXT, and JSON downloads above the Grades table with subjects, dates, values, weights, titles, and averages.</p>
+              <p data-i18n="gradesExportDesc">Download grades as CSV, TXT, or JSON from the toolbar at the bottom of the Grades view.</p>
             </div>
             <label class="switch switch-compact" for="GradesExportCheckbox">
               <input type="checkbox" id="GradesExportCheckbox">

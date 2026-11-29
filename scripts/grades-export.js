@@ -11,6 +11,7 @@
   if (window.top !== window) return;
 
   const GE = (window.__eeGrades = window.__eeGrades || {});
+  const exportTables = new WeakMap();
 
   function parseRatioCellText(cell) {
     const match = /^(\d+)\s*\/\s*(\d+)$/.exec((cell?.textContent || "").trim());
@@ -174,7 +175,10 @@
   function ensureCsvExportButton(table) {
     if (!table.parentElement) return;
     const toolbar = GE.ensureGradesToolbar(table);
-    if (!toolbar || toolbar.querySelector(":scope > .ee-grades-export-actions")) return;
+    if (!toolbar) return;
+    const previous = toolbar.querySelector(":scope > .ee-grades-export-actions");
+    if (previous && exportTables.get(previous) === table) return;
+    previous?.remove();
 
     const actions = document.createElement("div");
     actions.className = "ee-grades-export-actions";
@@ -201,6 +205,7 @@
       });
       actions.appendChild(exportButton);
     });
+    exportTables.set(actions, table);
     toolbar.appendChild(actions);
   }
 

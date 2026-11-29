@@ -43,6 +43,7 @@ test("theme storage contract keeps every live page preference together", () => {
     cleanUiEnabled: true,
     hideHelpTextEnabled: true,
     eeHidePageHeroesEnabled: true,
+    eeHideGradesLegendEnabled: true,
     eeHidePersonalInfoEnabled: true,
     eeAnonymizerAlias: "Demo account",
     eeHideLikesEnabled: true,
@@ -54,7 +55,7 @@ test("theme storage contract keeps every live page preference together", () => {
     eeHideRegistrationSurveysEnabled: true,
   };
 
-  assert.equal(THEME_STORAGE_KEY_LIST.length, 17);
+  assert.equal(THEME_STORAGE_KEY_LIST.length, 18);
   const message = createThemeMessage(readThemeSettings(values));
   assert.equal(message.type, "ee-set-theme");
   assert.equal(message.theme, "purple");
@@ -62,6 +63,8 @@ test("theme storage contract keeps every live page preference together", () => {
   assert.equal(message.cleanUiEnabled, true);
   assert.equal(message.hideHelpTextEnabled, true);
   assert.equal(message.hidePageHeroesEnabled, true);
+  assert.equal(message.hideGradesLegendEnabled, true);
+  assert.equal(readThemeSettings().hideGradesLegendEnabled, false);
   assert.equal(message.hidePersonalInfoEnabled, true);
   assert.equal(message.anonymizerAlias, "Demo account");
   assert.equal(message.hideLikesEnabled, true);

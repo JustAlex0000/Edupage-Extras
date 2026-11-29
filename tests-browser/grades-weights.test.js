@@ -12,6 +12,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     const browser = await engine.launch({ headless: true });
     t.after(() => browser.close());
     const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://weights.edupage.org/**", route => route.fulfill({
@@ -25,6 +26,8 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
         onChanged: { addListener: cb => listeners.push(cb) },
       } };
       window.changeWeights = value => listeners.forEach(cb => cb({ eeGradesWeightsEnabled: { newValue: value } }, "local"));
+      window.changeSortFilter = value => listeners.forEach(cb => cb({ eeGradesSortFilterEnabled: { newValue: value } }, "local"));
+      window.changeExport = value => listeners.forEach(cb => cb({ eeGradesExportEnabled: { newValue: value } }, "local"));
     });
     await page.addScriptTag({ path: path.join(ROOT, "scripts/lib/ee-common.js") });
     await page.evaluate(() => { EE.withLanguageReady = cb => cb(); EE.getMessage = key => key; });
@@ -52,8 +55,15 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     assert.equal(await page.locator(".ee-grade-weights img").count(), 0);
     assert.match(await page.locator(".ee-grade-weights").textContent(), /Empty category1\.5×/);
     assert.equal(await page.locator("tr.predmetRow .ee-grade-weights").count(), 0);
-    assert.equal(await page.locator(".znamkyTable + .ee-grades-toolbar .ee-grade-weights").count(), 1);
+    assert.equal(await page.locator(".znamkyTable + .ee-grades-toolbar-anchor .ee-grade-weights").count(), 1);
     await page.locator(".ee-grade-weights summary").click();
+    // Even a short table leaves the toolbar docked at the bottom.
+    await page.waitForFunction(() => {
+      const toolbar = document.querySelector(".ee-grades-toolbar").getBoundingClientRect();
+      const panel = document.querySelector(".ee-grade-weights-panel").getBoundingClientRect();
+      return Math.abs(toolbar.bottom - window.innerHeight) < 1
+        && panel.height > 0 && panel.top >= 0 && panel.bottom < toolbar.top;
+    });
     await page.evaluate(() => {
       const teacher = document.createElement("small");
       teacher.textContent = "Synthetic teacher";
@@ -104,9 +114,13 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     assert.equal(await page.evaluate(() => weightMutations), 0);
     await page.evaluate(() => {
       const table = document.querySelector("table.znamkyTable");
+      changeExport(true);
+      window.originalExport = document.querySelector(".ee-grades-export-actions");
       table.replaceWith(table.cloneNode(true));
     });
     await page.waitForFunction(() => document.querySelector(".ee-grade-weights") !== originalDisclosure);
+    assert.equal(await page.evaluate(() => !originalExport.isConnected), true);
+    await page.evaluate(() => changeExport(false));
     await page.evaluate(() => changeWeights(false));
     assert.equal(await page.locator(".ee-grade-weights").count(), 0);
     assert.equal(await page.locator("tr.predmetRow td").nth(1).textContent(), "No grades");
@@ -114,13 +128,80 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     assert.equal(await page.locator(".ee-grade-weights").count(), 1);
     await page.evaluate(() => { history.replaceState(null, "", "/user/"); __eeGrades.enhanceGradesTable(); });
     assert.equal(await page.locator(".ee-grade-weights").count(), 0);
+    assert.equal(await page.locator(".ee-grades-toolbar-pinned").count(), 0);
     await page.evaluate(() => { history.replaceState(null, "", "/znamky/"); __eeGrades.enhanceGradesTable(); });
     assert.equal(await page.locator(".ee-grade-weights").count(), 1);
+
+    await page.setViewportSize({ width: 390, height: 480 });
+    await page.evaluate(() => {
+      const originalRow = document.querySelector("tr.predmetRow");
+      for (let index = 2; index <= 40; index++) {
+        const row = originalRow.cloneNode(true);
+        row.dataset.predmetid = String(index);
+        row.querySelector(".fixedCell").textContent = `Other subject ${index}`;
+        originalRow.parentElement.appendChild(row);
+      }
+      const mark = document.createElement("span");
+      mark.className = "znZnamka";
+      mark.textContent = "1";
+      originalRow.cells[1].replaceChildren(mark);
+      document.getElementById("synthetic-initializer").textContent =
+        "$j('#viewer-random').znamkyStudentViewer(" + JSON.stringify({
+          kategorie: Array.from({ length: 40 }, (_, index) => ({
+            PredmetID: 1, p_meno: `Synthetic category ${index + 1}`, p_vaha: 20,
+          })),
+        }) + ");";
+      __eeGrades.enhanceGradesTable();
+    });
+    // Reserve the dock's height so the last row can scroll clear of it.
+    await page.waitForFunction(() => {
+      const anchor = document.querySelector(".ee-grades-toolbar-anchor");
+      return Math.abs(anchor.getBoundingClientRect().height - anchor.firstElementChild.getBoundingClientRect().height) < 1;
+    });
+    await page.evaluate(() => {
+      window.scrollTo(0, document.scrollingElement.scrollHeight);
+    });
+    await page.waitForFunction(() => {
+      const toolbar = document.querySelector(".ee-grades-toolbar").getBoundingClientRect();
+      const lastRow = document.querySelector("tr.predmetRow:last-child").getBoundingClientRect();
+      return Math.abs(toolbar.bottom - window.innerHeight) < 1 && lastRow.bottom <= toolbar.top;
+    });
+    const search = page.locator(".ee-grades-search");
+    const searchTop = (await search.boundingBox()).y;
+    await search.fill("Synthetic subject");
+    assert.equal(await page.locator("tr.predmetRow:visible").count(), 1);
+    assert.equal(await search.evaluate(input => document.activeElement === input), true);
+    assert.ok(Math.abs((await search.boundingBox()).y - searchTop) < 1);
+    await search.fill("");
+    await page.locator(".ee-grades-check input").check();
+    assert.equal(await page.locator("tr.predmetRow:visible").count(), 1);
+    assert.ok(Math.abs((await search.boundingBox()).y - searchTop) < 1);
+
+    await page.locator(".ee-grade-weights summary").click();
+    // On a narrow viewport the full list scrolls inside the upward popup.
+    await page.waitForFunction(() => {
+      const toolbar = document.querySelector(".ee-grades-toolbar").getBoundingClientRect();
+      const panel = document.querySelector(".ee-grade-weights-panel");
+      const bounds = panel.getBoundingClientRect();
+      return bounds.top >= 0 && bounds.bottom < toolbar.top
+        && bounds.left >= 0 && bounds.right <= window.innerWidth
+        && panel.clientHeight > 0 && panel.scrollHeight > panel.clientHeight;
+    });
+    assert.equal(await page.locator(".ee-grade-weights dt").count(), 40);
+
     await page.evaluate(() => {
       document.getElementById("synthetic-initializer").textContent = "invalid";
       __eeGrades.enhanceGradesTable();
     });
     assert.equal(await page.locator(".ee-grade-weights").count(), 0);
+    await page.evaluate(() => changeSortFilter(false));
+    assert.equal(await page.locator(".ee-grades-toolbar-anchor").count(), 0);
+    assert.equal(await page.locator("tr.predmetRow:visible").count(), 40);
+    await page.evaluate(() => changeSortFilter(true));
+    await page.locator(".ee-grades-toolbar-pinned").waitFor();
+    await page.evaluate(() => document.querySelector("table.znamkyTable").remove());
+    await page.locator(".ee-grades-toolbar-anchor").waitFor({ state: "detached" });
+    assert.deepEqual(errors, []);
     await page.close();
   });
 }

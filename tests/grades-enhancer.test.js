@@ -222,7 +222,7 @@ runTest("grades subject search is case- and accent-insensitive", () => {
 runTest("a replacement grades table is detected while internal mutations are suppressed", () => {
   const { hasUnenhancedGradesTable } = loadGradesEnhancerInternals();
   const enhancedTable = {
-    nextElementSibling: { classList: { contains: (name) => name === "ee-grades-toolbar" } },
+    nextElementSibling: { classList: { contains: (name) => name === "ee-grades-toolbar-anchor" } },
   };
   const replacementTable = { nextElementSibling: null };
 
@@ -291,9 +291,8 @@ runTest("grades sorting leaves EduPage's pre-header rows in their native positio
 runTest("grades controls leave EduPage's header transform under EduPage control", () => {
   assert.doesNotMatch(gradesSortFilterSource, /compensateHeaderForToolbar/);
   assert.doesNotMatch(gradesSortFilterSource, /style\.transform/);
-  const toolbarRule = gradesEnhancerSource.match(/\.ee-grades-toolbar \{([\s\S]*?)\n        \}/)?.[1] || "";
-  assert.match(toolbarRule, /margin: 8px 0;/);
-  assert.doesNotMatch(toolbarRule, /position: fixed;/);
+  assert.match(gradesEnhancerSource, /table\.after\(anchor\)/);
+  assert.doesNotMatch(gradesEnhancerSource, /znamkyTableHeaderBg/);
 });
 
 runTest("percentage averages sort higher values as better", () => {

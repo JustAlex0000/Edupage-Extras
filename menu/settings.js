@@ -13,6 +13,7 @@ const hideRegistrationSurveysToggle = document.getElementById("HideRegistrationS
 const hideAllCleanupButton = document.getElementById("HideAllCleanupButton");
 const showAllCleanupButton = document.getElementById("ShowAllCleanupButton");
 const hidePageHeroesToggle = document.getElementById("HidePageHeroesCheckbox");
+const hideGradesLegendToggle = document.getElementById("ee-hide-grades-legend-toggle");
 const hidePersonalInfoToggle = document.getElementById("HidePersonalInfoCheckbox");
 const anonymizerAliasInput = document.getElementById("ee-anonymizer-alias");
 const anonymizerSettings = EE.bindAnonymizerSettings({
@@ -80,6 +81,7 @@ const timetableExportContent = document.getElementById("TimetableExportContent")
 const etestInputLengthToggle = document.getElementById("EtestInputLengthCheckbox");
 const etestCopyToggle = document.getElementById("EtestCopyCheckbox");
 const etestResultsToggle = document.getElementById("EtestResultsCheckbox");
+const etestAssignmentInfoToggle = document.getElementById("ee-etest-assignment-info-toggle");
 const openEtestCopyShortcutSettingsButton = document.getElementById("OpenEtestCopyShortcutSettingsButton");
 const etestQuestionButtonsRow = document.getElementById("EtestQuestionButtonsRow");
 const etestQuestionButtonsToggle = document.getElementById("EtestQuestionButtonsCheckbox");
@@ -125,6 +127,7 @@ const {
 	cleanUiEnabled: CLEAN_UI_KEY,
 	hideHelpTextEnabled: HIDE_HELP_TEXT_KEY,
 	hidePageHeroesEnabled: HIDE_PAGE_HEROES_KEY,
+	hideGradesLegendEnabled: HIDE_GRADES_LEGEND_KEY,
 	hidePersonalInfoEnabled: HIDE_PERSONAL_INFO_KEY,
 	anonymizerAlias: ANONYMIZER_ALIAS_KEY,
 	hideLikesEnabled: HIDE_LIKES_KEY,
@@ -172,6 +175,7 @@ const TIMETABLE_EXPORT_KEY = "eeTimetableExportEnabled";
 const ETEST_INPUT_LENGTH_KEY = "eeEtestInputLengthEnabled";
 const ETEST_COPY_KEY = "eeEtestCopyEnabled";
 const ETEST_RESULTS_KEY = "eeEtestResultsEnabled";
+const ETEST_ASSIGNMENT_INFO_KEY = "eeEtestAssignmentInfoEnabled";
 const ETEST_QUESTION_BUTTONS_KEY = "eeEtestQuestionButtonsEnabled";
 const ETEST_WHOLE_TEST_BUTTON_KEY = "eeEtestWholeTestButtonEnabled";
 const ETEST_INCLUDE_ANSWERS_KEY = "eeEtestIncludeAnswers";
@@ -473,6 +477,7 @@ function notifyEdupageTabs() {
 		cleanUiEnabled: cleanUiToggle.checked,
 		hideHelpTextEnabled: hideHelpTextToggle.checked,
 		hidePageHeroesEnabled: hidePageHeroesToggle.checked,
+		hideGradesLegendEnabled: hideGradesLegendToggle.checked,
 		hidePersonalInfoEnabled: hidePersonalInfoToggle.checked,
 		anonymizerAlias: anonymizerAliasInput.value,
 		hideLikesEnabled: hideLikesToggle.checked,
@@ -656,6 +661,7 @@ chrome.storage.local.get(
 		CLEAN_UI_KEY,
 		HIDE_HELP_TEXT_KEY,
 		HIDE_PAGE_HEROES_KEY,
+		HIDE_GRADES_LEGEND_KEY,
 		HIDE_PERSONAL_INFO_KEY,
 		ANONYMIZER_ALIAS_KEY,
 		HIDE_LIKES_KEY,
@@ -687,6 +693,7 @@ chrome.storage.local.get(
 		cleanUiToggle.checked = result[CLEAN_UI_KEY] === true;
 		hideHelpTextToggle.checked = result[HIDE_HELP_TEXT_KEY] === true;
 		hidePageHeroesToggle.checked = result[HIDE_PAGE_HEROES_KEY] === true;
+		hideGradesLegendToggle.checked = result[HIDE_GRADES_LEGEND_KEY] === true;
 		hidePersonalInfoToggle.checked = result[HIDE_PERSONAL_INFO_KEY] === true;
 		anonymizerSettings.load(result);
 		hideLikesToggle.checked = result[HIDE_LIKES_KEY] === true;
@@ -795,6 +802,7 @@ function bindThemeToggle(element, storageKey) {
 bindThemeToggle(cleanUiToggle, CLEAN_UI_KEY);
 bindThemeToggle(hideHelpTextToggle, HIDE_HELP_TEXT_KEY);
 bindThemeToggle(hidePageHeroesToggle, HIDE_PAGE_HEROES_KEY);
+bindThemeToggle(hideGradesLegendToggle, HIDE_GRADES_LEGEND_KEY);
 bindThemeToggle(hideLikesToggle, HIDE_LIKES_KEY);
 bindThemeToggle(hideEdupageHelpToggle, HIDE_EDUPAGE_HELP_KEY);
 bindThemeToggle(hideEducationalGamesToggle, HIDE_EDUCATIONAL_GAMES_KEY);
@@ -807,6 +815,7 @@ const cleanupVisibilitySettings = [
 	[hideHelpTextToggle, HIDE_HELP_TEXT_KEY],
 	[hideEdupageHelpToggle, HIDE_EDUPAGE_HELP_KEY],
 	[hidePageHeroesToggle, HIDE_PAGE_HEROES_KEY],
+	[hideGradesLegendToggle, HIDE_GRADES_LEGEND_KEY],
 	[hidePersonalInfoToggle, HIDE_PERSONAL_INFO_KEY],
 	[hideLikesToggle, HIDE_LIKES_KEY],
 	[hideEducationalGamesToggle, HIDE_EDUCATIONAL_GAMES_KEY],
@@ -1479,6 +1488,15 @@ if (etestResultsToggle) {
 	});
 	etestResultsToggle.addEventListener("change", () => {
 		chrome.storage.local.set({ [ETEST_RESULTS_KEY]: etestResultsToggle.checked });
+	});
+}
+
+if (etestAssignmentInfoToggle) {
+	chrome.storage.local.get([ETEST_ASSIGNMENT_INFO_KEY], (result) => {
+		etestAssignmentInfoToggle.checked = result[ETEST_ASSIGNMENT_INFO_KEY] === true;
+	});
+	etestAssignmentInfoToggle.addEventListener("change", () => {
+		chrome.storage.local.set({ [ETEST_ASSIGNMENT_INFO_KEY]: etestAssignmentInfoToggle.checked });
 	});
 }
 

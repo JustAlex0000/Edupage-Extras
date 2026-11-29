@@ -117,6 +117,7 @@ let currentCustomTheme = null;
 let cleanUiEnabled = false;
 let hideHelpTextEnabled = false;
 let hidePageHeroesEnabled = false;
+let hideGradesLegendEnabled = false;
 let hidePersonalInfoEnabled = false;
 let currentAnonymizerAlias = "Anonymous";
 const nameAnonymizer = EE.createNameAnonymizer?.();
@@ -526,6 +527,7 @@ function applyTheme({
   cleanEnabled = cleanUiEnabled,
   helpHidden = hideHelpTextEnabled,
   heroesHidden = hidePageHeroesEnabled,
+  gradesLegendHidden = hideGradesLegendEnabled,
   personalInfoHidden = hidePersonalInfoEnabled,
   anonymizerAlias = currentAnonymizerAlias,
   likesHidden = hideLikesEnabled,
@@ -540,7 +542,7 @@ function applyTheme({
   etestAutoThemeOff = etestAutoThemeOffEnabled,
 } = {}) {
   lastThemeSettings = {
-    darkModeEnabled, theme, customTheme, cleanEnabled, helpHidden, heroesHidden, personalInfoHidden, anonymizerAlias, likesHidden, edupageHelpHidden,
+    darkModeEnabled, theme, customTheme, cleanEnabled, helpHidden, heroesHidden, gradesLegendHidden, personalInfoHidden, anonymizerAlias, likesHidden, edupageHelpHidden,
     educationalGamesHidden, testYourselfHidden, interactiveBlackboardsHidden, photosHidden, registrationSurveysHidden,
     rozvrhRoomChangeColor, rozvrhSubstitutionColor, etestAutoThemeOff,
   };
@@ -558,6 +560,8 @@ function applyTheme({
   cleanUiEnabled = cleanEnabled;
   hideHelpTextEnabled = helpHidden;
   hidePageHeroesEnabled = heroesHidden;
+  hideGradesLegendEnabled = gradesLegendHidden;
+  document.documentElement.classList.toggle("ee-hide-grades-legend", gradesLegendHidden);
   hidePersonalInfoEnabled = personalInfoHidden;
   currentAnonymizerAlias = EE.normalizeAnonymizerAlias(anonymizerAlias);
   nameAnonymizer?.setState(personalInfoHidden, currentAnonymizerAlias);
@@ -608,6 +612,7 @@ function initDarkMode() {
         cleanEnabled: themeSettings.cleanUiEnabled,
         helpHidden: themeSettings.hideHelpTextEnabled,
         heroesHidden: themeSettings.hidePageHeroesEnabled,
+        gradesLegendHidden: themeSettings.hideGradesLegendEnabled,
         personalInfoHidden: themeSettings.hidePersonalInfoEnabled,
         anonymizerAlias: themeSettings.anonymizerAlias,
         likesHidden: themeSettings.hideLikesEnabled,
@@ -848,6 +853,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
         cleanEnabled: themeSettings.cleanUiEnabled,
         helpHidden: themeSettings.hideHelpTextEnabled,
         heroesHidden: themeSettings.hidePageHeroesEnabled,
+        gradesLegendHidden: themeSettings.hideGradesLegendEnabled,
         personalInfoHidden: themeSettings.hidePersonalInfoEnabled,
         anonymizerAlias: themeSettings.anonymizerAlias,
         likesHidden: themeSettings.hideLikesEnabled,
@@ -876,6 +882,7 @@ chrome.runtime.onMessage.addListener((message) => {
       cleanEnabled: message.cleanUiEnabled === true,
       helpHidden: message.hideHelpTextEnabled === true,
       heroesHidden: message.hidePageHeroesEnabled === true,
+      gradesLegendHidden: message.hideGradesLegendEnabled === true,
       personalInfoHidden: message.hidePersonalInfoEnabled === true,
       anonymizerAlias: message.anonymizerAlias,
       likesHidden: message.hideLikesEnabled === true,

@@ -14,12 +14,13 @@
 
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+    const root = document.documentElement;
+    root.classList.toggle("ee-hide-grades-legend", cached?.gradesLegendHidden === true);
     const theme = EE.normalizeTheme(cached?.theme);
     if (!cached?.darkModeEnabled || theme === "light" || /^\/login(?:\/|$)/i.test(location.pathname)) return;
 
     const customTheme = EE.normalizeCustomTheme(cached.customTheme);
     const customIsLight = theme === "custom" && luminance(customTheme.bgBase) > 0.5;
-    const root = document.documentElement;
     root.classList.add("ee-dark", `ee-theme-${theme}`);
     root.classList.toggle("ee-hide-page-heroes", cached.hidePageHeroesEnabled === true);
     root.classList.toggle("ee-hide-personal-info", cached.hidePersonalInfoEnabled === true);

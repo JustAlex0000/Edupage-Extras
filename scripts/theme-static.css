@@ -443,6 +443,65 @@ html.ee-dark .hwDetailsCnt,
 html.ee-dark .hwImg,
 html.ee-dark .hwCnt,
 html.ee-dark .hwButtons,
+.ee-etest-assignment-info {
+  --ee-assignment-text: var(--ee-text, #263238);
+  --ee-assignment-line: var(--ee-border, #d3dee8);
+  margin-block: 12px;
+  border: 1px solid var(--ee-assignment-line);
+  border-radius: 10px;
+  background: var(--ee-card-bg, #fff);
+  color: var(--ee-assignment-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ee-etest-assignment-info > strong {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 9px 9px 0 0;
+  background: var(--ee-card-bg-bright, #f0f5fa);
+  font-size: 14px;
+}
+
+.ee-etest-assignment-info dl {
+  margin: 0;
+  padding-inline: 14px;
+}
+
+.ee-etest-assignment-info dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: baseline;
+  gap: 4px 14px;
+  padding-block: 8px;
+}
+
+.ee-etest-assignment-info dl > div + div {
+  border-block-start: 1px solid var(--ee-assignment-line);
+}
+
+.ee-etest-assignment-info dt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ee-etest-assignment-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ee-etest-assignment-status {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ee-assignment-text) 10%, transparent);
+  font-weight: 600;
+}
+
+.ee-etest-assignment-status[data-ee-status="yes"] {
+  background: color-mix(in srgb, var(--ee-link, #1565a5) 16%, transparent);
+}
+
 html.ee-dark .etest-results-testAssignations {
   background-color: transparent !important;
   border-color: var(--ee-border) !important;
@@ -1048,6 +1107,12 @@ html.ee-hide-page-heroes .hwHeroDiv.messages,
 html.ee-hide-page-heroes .hwHeroDiv.works,
 html.ee-hide-page-heroes .hwHeroDiv.ucivo,
 html.ee-hide-page-heroes .hwHeroDiv.results {
+  display: none !important;
+}
+
+/* The overview legend follows the table or the injected toolbar. */
+html.ee-hide-grades-legend :is(table.znamkyTable.znamkyPrehladTable, table.znamkyTable.znamkyPrehladTable + .ee-grades-toolbar-anchor)
+  + div:has(> span.znZnamka.znNew) {
   display: none !important;
 }
 

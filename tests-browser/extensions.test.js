@@ -296,6 +296,64 @@ for (const browserName of ["chromium", "firefox"]) {
       assert.equal(detailed.settings.eeAutoLoginPreferredAccount, PRIVATE_TEXT);
       assert.ok(JSON.stringify(detailed.page).includes(PRIVATE_TEXT));
       assert.equal(JSON.stringify(detailed).includes("SYNTHETIC_SECRET"), false);
+
+      await t.test("Cleanup removes the grades legend from layout and restores it without hiding grades", async (t) => {
+        const grades = await context.newPage();
+        t.after(() => grades.close());
+        await grades.route(`${ORIGIN}/znamky/`, route => route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><main>
+            <table class="znamkyTable znamkyPrehladTable"><tbody>
+              <tr class="predmetRow"><td class="fixedCell"><b>Synthetic subject</b></td>
+              <td><span class="znZnamka znNew">1</span></td></tr>
+            </tbody></table>
+            <div id="legend" style="margin:10px 5px">
+              <span>Synthetic legend</span><span class="znZnamka znNew">1</span> Last signed: never
+              <div><div class="loadingDiv loading-background" style="position:absolute">Loading</div></div>
+            </div>
+            <div id="unrelated">Another grade note</div>
+          </main>`,
+        }));
+        await grades.goto(`${ORIGIN}/znamky/`);
+        const legend = grades.locator("#legend");
+        const toolbar = grades.locator(".ee-grades-toolbar");
+        await toolbar.waitFor();
+        await legend.waitFor();
+        const toggle = settings?.locator("#ee-hide-grades-legend-toggle");
+        if (toggle) {
+          await settings.locator("#nav-cleanup").click();
+          assert.equal(await toggle.isChecked(), false);
+          await settings.locator('label[for="ee-hide-grades-legend-toggle"]').click();
+        } else {
+          await saveStorage({ eeHideGradesLegendEnabled: true });
+        }
+        await legend.waitFor({ state: "hidden" });
+        assert.equal(await legend.evaluate(el => getComputedStyle(el).display), "none");
+        assert.equal(await legend.evaluate(el => el.getClientRects().length), 0);
+        assert.equal(await grades.locator("table .znZnamka.znNew").isVisible(), true);
+        assert.equal(await grades.locator("#unrelated").isVisible(), true);
+
+        await legend.evaluate(el => el.replaceWith(el.cloneNode(true)));
+        await saveStorage({ eeGradesSortFilterEnabled: false });
+        await toolbar.waitFor({ state: "detached" });
+        assert.equal(await legend.isVisible(), false);
+        if (toggle) {
+          await settings.locator("#ShowAllCleanupButton").click();
+          await legend.waitFor();
+          assert.equal(await toggle.isChecked(), false);
+          await settings.locator("#HideAllCleanupButton").click();
+          await legend.waitFor({ state: "hidden" });
+          assert.equal(await toggle.isChecked(), true);
+          await settings.locator("#ShowAllCleanupButton").click();
+        } else {
+          await saveStorage({ eeHideGradesLegendEnabled: false });
+        }
+        await legend.waitFor();
+        assert.equal(await legend.evaluate(el => getComputedStyle(el).display), "block");
+        assert.equal(await grades.locator("#legend .loadingDiv").isVisible(), true);
+        await saveStorage({ eeGradesSortFilterEnabled: true });
+      });
+
       if (settings) await t.test("language and anonymizer settings coexist with saved-test review", async () => {
         const catalog = (language) => JSON.parse(fs.readFileSync(path.join(ROOT, `_locales/${language}/messages.json`), "utf8"));
         await settings.locator("#nav-appearance").click();

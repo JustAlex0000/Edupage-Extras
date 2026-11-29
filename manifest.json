@@ -2,7 +2,7 @@
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "manifest_version": 3,
   "icons": {
     "16": "images/icon-16.png",
@@ -108,6 +108,7 @@
         "scripts/ucivo-enhancer.js",
         "scripts/etest-enhancer.js",
         "scripts/etest-results-bridge.js",
+        "scripts/etest-assignment-info.js",
         "scripts/autologin.js"
       ],
       "run_at": "document_start",
@@ -116,7 +117,7 @@
     },
     {
       "matches": ["https://*.edupage.org/*"],
-      "js": ["scripts/etest-answer-bridge.js", "scripts/etest-results-main.js", "scripts/anonymizer-main.js"],
+      "js": ["scripts/etest-answer-bridge.js", "scripts/etest-results-main.js", "scripts/etest-assignment-info-main.js", "scripts/anonymizer-main.js"],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true,
