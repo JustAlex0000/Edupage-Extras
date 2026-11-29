@@ -4,6 +4,17 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## 1.1.7 — 2026-11-29
+
+- Add opt-in Test Assignment Info with question count, secure window, and
+  answer and score visibility.
+
+- Open the Grades Weights panel above the bottom toolbar when space allows and
+  scroll long lists inside the panel.
+- Pin the Grades toolbar to the bottom of the viewport so the controls stay in
+  place when filtering shrinks the table.
+- Add a Cleanup option to hide the legend and last sign-off time below Grades.
+
 ## 1.1.6 — 2026-11-25
 
 - Add DeepSeek V4.1 Flash and V4 Pro to the AI provider settings, with

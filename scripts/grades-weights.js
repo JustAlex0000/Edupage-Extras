@@ -198,6 +198,19 @@
     details.appendChild(panel);
     panelListeners?.abort();
     panelListeners = new AbortController();
+    function positionPanel() {
+      if (!details.open) return;
+      const bounds = toolbar.getBoundingClientRect();
+      // Leave room for the 8px anchor gap and an 8px viewport margin.
+      const spaceAbove = bounds.top - 16;
+      const spaceBelow = window.innerHeight - bounds.bottom - 16;
+      const opensBelow = spaceAbove < Math.min(160, panel.scrollHeight) && spaceBelow > spaceAbove;
+      panel.classList.toggle("ee-grade-weights-panel-below", opensBelow);
+      const space = Math.max(0, opensBelow ? spaceBelow : spaceAbove);
+      panel.style.setProperty("--ee-grade-weights-space", `${space}px`);
+    }
+    details.addEventListener("toggle", positionPanel);
+    window.addEventListener("resize", positionPanel, { signal: panelListeners.signal });
     document.addEventListener("click", (event) => {
       if (!details.contains(event.target)) details.open = false;
     }, { signal: panelListeners.signal });

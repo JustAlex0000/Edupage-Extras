@@ -41,6 +41,7 @@
   let ignoreMutationsUntil = 0;
   let attendanceLoadToken = 0;
   let attendanceContextTable = null;
+  let gradesToolbarDock = null;
 
   // Mutable state shared with the other grades-*.js modules (each is its own
   // IIFE and can't see this file's local `let`s), addressed as GE.state.*.
@@ -301,19 +302,76 @@
       }, null);
     }
     function hasUnenhancedGradesTable(tables = getGradesTables()) {
-      return tables.some((table) => !table?.nextElementSibling?.classList?.contains("ee-grades-toolbar"));
+      return tables.some((table) => !table?.nextElementSibling?.classList?.contains("ee-grades-toolbar-anchor"));
     }
     function ensureGradesToolbar(table) {
       if (!table?.parentElement) return null;
       const next = table.nextElementSibling;
-      if (next?.classList?.contains("ee-grades-toolbar")) return next;
+      if (next?.classList?.contains("ee-grades-toolbar-anchor")) return next.firstElementChild;
 
+      const anchor = document.createElement("div");
+      anchor.className = "ee-grades-toolbar-anchor";
       const toolbar = document.createElement("div");
       toolbar.className = "ee-grades-toolbar";
       toolbar.setAttribute("aria-label", t("gradesTableTools"));
+      anchor.appendChild(toolbar);
       // Space above the table invalidates EduPage’s cached header position.
-      table.after(toolbar);
+      table.after(anchor);
       return toolbar;
+    }
+    function isGradesToolbarDockRoute() {
+      return /^\/znamky(?:\/|$)/i.test(window.location.pathname);
+    }
+    function syncGradesToolbarDock(table) {
+      const anchor = table?.nextElementSibling;
+      document.querySelectorAll(".ee-grades-toolbar-anchor").forEach((candidate) => {
+        if (candidate !== anchor || !candidate.firstElementChild?.childElementCount) candidate.remove();
+      });
+      const canDock = anchor?.isConnected && anchor.classList.contains("ee-grades-toolbar-anchor")
+        && isGradesToolbarDockRoute() && typeof ResizeObserver === "function";
+      if (canDock && gradesToolbarDock?.anchor === anchor && gradesToolbarDock.table === table) return;
+
+      if (gradesToolbarDock) {
+        const oldAnchor = gradesToolbarDock.anchor;
+        gradesToolbarDock.observer.disconnect();
+        gradesToolbarDock.events.abort();
+        oldAnchor.classList.remove("ee-grades-toolbar-pinned");
+        oldAnchor.style.removeProperty("--ee-grades-toolbar-left");
+        oldAnchor.style.removeProperty("--ee-grades-toolbar-width");
+        oldAnchor.style.removeProperty("--ee-grades-toolbar-height");
+        gradesToolbarDock = null;
+      }
+      if (!canDock) return;
+
+      const toolbar = anchor.firstElementChild;
+      let lastLeft;
+      let lastWidth;
+      function alignToolbar() {
+        const { left, right } = anchor.getBoundingClientRect();
+        const viewportWidth = document.documentElement.clientWidth;
+        const visibleLeft = Math.max(0, left);
+        const visibleWidth = Math.max(0, Math.min(viewportWidth, right) - visibleLeft);
+        if (visibleLeft === lastLeft && visibleWidth === lastWidth) return;
+        lastLeft = visibleLeft;
+        lastWidth = visibleWidth;
+        anchor.style.setProperty("--ee-grades-toolbar-left", `${visibleLeft}px`);
+        anchor.style.setProperty("--ee-grades-toolbar-width", `${visibleWidth}px`);
+        anchor.classList.toggle("ee-grades-toolbar-pinned", visibleWidth > 0);
+      }
+      function updateToolbarLayout() {
+        alignToolbar();
+        if (lastWidth > 0) {
+          anchor.style.setProperty("--ee-grades-toolbar-height", `${toolbar.getBoundingClientRect().height}px`);
+        }
+      }
+      const observer = new ResizeObserver(updateToolbarLayout);
+      const events = new AbortController();
+      gradesToolbarDock = { anchor, table, observer, events };
+      updateToolbarLayout();
+      observer.observe(anchor);
+      observer.observe(toolbar, { box: "border-box" });
+      window.addEventListener("resize", updateToolbarLayout, { signal: events.signal });
+      window.addEventListener("scroll", alignToolbar, { capture: true, passive: true, signal: events.signal });
     }
     function injectStyles() {
       if (document.getElementById(STYLE_ID)) return;
@@ -328,14 +386,16 @@
         .ee-grade-weights[open] > summary::after { content: "⌃"; }
         .ee-grade-weights > summary:focus-visible { outline: 2px solid var(--ee-link, Highlight); outline-offset: 2px; }
         .ee-grade-weights-panel {
-          position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 10000;
-          width: min(360px, calc(100vw - 40px)); max-height: min(460px, 65vh); overflow: auto;
+          position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 8px); z-index: 10000;
+          width: min(360px, 100%, calc(100vw - 40px));
+          max-height: min(460px, 65vh, var(--ee-grade-weights-space, 100vh)); overflow: auto;
           padding: 16px; box-sizing: border-box; border-radius: 10px;
           border: 1px solid var(--ee-border, ButtonBorder);
           background: var(--ee-card-bg, Canvas); color: var(--ee-text, CanvasText);
           box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 15%, transparent);
           text-align: start; white-space: normal; font-size: 13px;
         }
+        .ee-grade-weights-panel-below { inset-block-start: calc(100% + 8px); inset-block-end: auto; }
         .ee-grade-weights-panel .ee-grades-select { width: 100%; max-width: none; }
         .ee-grade-weights-panel h4 { margin: 16px 0 4px; color: var(--ee-text-muted, inherit); font-size: 11px; }
         .ee-grade-weights-panel dl { margin: 10px 0 0; }
@@ -486,6 +546,11 @@
           margin-top: 6px;
         }
 
+        .ee-grades-toolbar-anchor {
+          --ee-grades-toolbar-background: #f4f7fa;
+          --ee-grades-toolbar-border: #cfd8e3;
+        }
+
         .ee-grades-toolbar {
           position: relative;
           display: flex;
@@ -493,14 +558,39 @@
           flex-wrap: wrap;
           justify-content: space-between;
           gap: 12px;
-          margin: 8px 0;
+          margin: 0;
           padding: 8px;
-          background: #f4f7fa;
-          border: 1px solid #cfd8e3;
-          border-radius: 6px;
+          background: var(--ee-grades-toolbar-background);
+          border: 1px solid var(--ee-grades-toolbar-border);
+          border-left: 0;
+          border-radius: 0;
           box-sizing: border-box;
           color: #263238;
           font-size: 12px;
+        }
+
+        table.znamkyTable:has(+ .ee-grades-toolbar-pinned) {
+          margin-block-end: 0;
+        }
+
+        /* Reserve room for the fixed toolbar without painting a second bar. */
+        .ee-grades-toolbar-pinned {
+          block-size: var(--ee-grades-toolbar-height, 0px);
+        }
+
+        .ee-grades-toolbar-pinned > .ee-grades-toolbar {
+          position: fixed;
+          z-index: 100;
+          left: var(--ee-grades-toolbar-left);
+          width: var(--ee-grades-toolbar-width);
+          bottom: 0;
+          padding-bottom: max(8px, env(safe-area-inset-bottom));
+        }
+
+        .ee-grades-toolbar-pinned .ee-grade-weights-panel {
+          inset-block-start: auto;
+          inset-block-end: calc(100% + 8px);
+          max-height: min(460px, 65vh, calc(100dvh - var(--ee-grades-toolbar-height) - 16px));
         }
 
         .ee-grades-sort-filter,
@@ -633,9 +723,12 @@
           color: #fff;
         }
 
+        html.ee-dark .ee-grades-toolbar-anchor {
+          --ee-grades-toolbar-background: var(--ee-card-bg);
+          --ee-grades-toolbar-border: var(--ee-border);
+        }
+
         html.ee-dark .ee-grades-toolbar {
-          background: var(--ee-card-bg);
-          border-color: var(--ee-border);
           color: var(--ee-text);
         }
 
@@ -1085,6 +1178,7 @@
       const table = getPrimaryGradesTable();
       if (!table || tables.length === 0) {
         GE.weights.clear();
+        syncGradesToolbarDock(null);
         return;
       }
 
@@ -1100,9 +1194,6 @@
       injectStyles();
       GE.weights.render(table, gradesWeightsEnabled);
       tables.forEach((gradesTable) => GE.badges.applyStoredGradeTitles(gradesTable));
-      document.querySelectorAll(".ee-grades-toolbar").forEach((toolbar) => {
-        if (!toolbar.previousElementSibling?.matches("table.znamkyTable")) toolbar.remove();
-      });
       if (gradesSortFilterEnabled) {
         GE.sortFilter.ensureControls(table);
       } else {
@@ -1113,7 +1204,7 @@
       } else {
         document.querySelectorAll(".ee-grades-export-actions").forEach((actions) => actions.remove());
       }
-      document.querySelectorAll(".ee-grades-toolbar:empty").forEach((toolbar) => toolbar.remove());
+      syncGradesToolbarDock(table);
 
       if (GE.state.gradesAttendanceEnabled) {
         tables.forEach((gradesTable) => GE.attendance.ensureAttendanceColumns(gradesTable));
@@ -1474,9 +1565,17 @@
         // EduPage can replace its initial grades-table shell shortly after
         // our first pass. Do not let the short internal-mutation guard hide
         // that replacement, otherwise its toolbar only appears after reload.
-        const hasUnenhancedTable = hasUnenhancedGradesTable();
-        const hasNewWeightsTable = gradesWeightsEnabled && GE.weights.needsTableBind(getPrimaryGradesTable());
+        const primaryTable = getPrimaryGradesTable();
+        const hasUnenhancedTable = primaryTable && (gradesSortFilterEnabled || gradesExportEnabled)
+          && hasUnenhancedGradesTable([primaryTable]);
+        const hasNewWeightsTable = gradesWeightsEnabled && GE.weights.needsTableBind(primaryTable);
         const hasViewerData = gradesWeightsEnabled && GE.weights.hasViewerScriptMutation(mutations);
+        if (gradesToolbarDock && (!gradesToolbarDock.anchor.isConnected
+          || gradesToolbarDock.anchor.previousElementSibling !== gradesToolbarDock.table
+          || !isGradesToolbarDockRoute())) {
+          scheduleEnhance();
+          return;
+        }
         if (Date.now() < ignoreMutationsUntil && !hasUnenhancedTable && !hasViewerData && !hasNewWeightsTable) {
           return;
         }
@@ -1484,7 +1583,7 @@
         if (
           hasUnenhancedTable
           || hasNewWeightsTable
-          || ((hasViewerData || mutations.some(isGradesMutation)) && document.querySelector("table.znamkyTable"))
+          || (primaryTable && (hasViewerData || mutations.some(isGradesMutation)))
         ) {
           scheduleEnhance();
         }
@@ -1503,6 +1602,7 @@
       initStorage();
       enhanceGradesTable();
       initObserver();
+      window.addEventListener("popstate", scheduleEnhance);
     }
     function readAverageText(priemerCell) {
       if (!priemerCell) return "";

@@ -176,6 +176,11 @@ the legacy export cache version was incremented to invalidate ambiguous entries.
 
 ## Grades and eTest
 
+Test Assignment Info is off by default. The page-world reader projects only
+question count and visibility/security flags from the open homework widget's
+loaded `superRow`. The isolated script renders the localized panel in the
+assignment details. It issues no requests and persists only the preference.
+
 `eeEtestInputLengthEnabled` is default-off and WIP. `ensureInputLength()` reads
 inline widths in `ch` from `.etest-answer-input-field`, estimates character counts
 as `round((width - 3) / 0.9)`, and shows a localized tooltip on hover/focus.
@@ -228,11 +233,19 @@ attachment; this never reloads a test or invokes an AI provider automatically.
 Grades sorting/filtering works on the real subject table and moves a subject
 with its following category rows. Place the toolbar after the table. Inserting
 it above the table shifts the sticky column labels away from their background.
-EduPage controls the position of its floating header and its background.
+EduPage controls the position of its floating header and its background. On
+`/znamky/`, the toolbar is fixed to the bottom of the viewport and its anchor
+reserves the measured toolbar height after the table. The layout observer and
+listeners are released when the toolbar is removed or the route changes.
+The opt-in Cleanup legend toggle uses the shared theme settings and a scoped
+CSS selector after the overview table or toolbar. It applies `display: none`
+to the legend wrapper, identified by its direct `span.znZnamka.znNew` child.
 
 `grades-weights.js` adds an opt-in `eeGradesWeightsEnabled` panel to the existing
-Grades toolbar, with a subject selector and aligned name/weight pairs. Its
-Escape/outside-click listeners are removed when disabled or rebound; table
+Grades toolbar, with a subject selector and aligned name/weight pairs. It opens
+above the docked toolbar and scrolls its contents within the available space.
+An inline toolbar can open the panel below if space above is limited. Its window resize and
+outside-click listeners are removed when disabled or rebound. Table
 replacement preserves the selected subject and open state. Grade rows stay
 unchanged. It finds `.znamkyStudentViewer(` initializers by
 method name and resolves their dynamic target to the current table. Only

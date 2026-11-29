@@ -236,8 +236,10 @@
   }
 
   function updateStatus(state, visibleCount, totalCount) {
-    if (!state.controls?.status) return;
-    state.controls.status.textContent = GE.t("gradesFilterCount", [String(visibleCount), String(totalCount)]);
+    const status = state.controls?.status;
+    if (!status) return;
+    const text = GE.t("gradesFilterCount", [String(visibleCount), String(totalCount)]);
+    if (status.textContent !== text) status.textContent = text;
   }
 
   function apply(table) {
@@ -306,9 +308,9 @@
     const toolbar = GE.ensureGradesToolbar(table);
     if (!toolbar) return;
 
-    let controls = toolbar.querySelector(":scope > .ee-grades-sort-filter");
-    if (!controls) {
-      controls = document.createElement("div");
+    if (state.controls?.controls.parentElement !== toolbar) {
+      toolbar.querySelector(":scope > .ee-grades-sort-filter")?.remove();
+      const controls = document.createElement("div");
       controls.className = "ee-grades-sort-filter";
 
       const search = makeSearchInput(state, table);
@@ -337,15 +339,7 @@
         status,
       );
       toolbar.prepend(controls);
-      state.controls = { controls, search, sort, hideEmpty, status };
-    } else if (!state.controls) {
-      state.controls = {
-        controls,
-        search: controls.querySelector(".ee-grades-search"),
-        sort: controls.querySelector(".ee-grades-select"),
-        hideEmpty: controls.querySelector("input[type=checkbox]"),
-        status: controls.querySelector(".ee-grades-filter-status"),
-      };
+      state.controls = { controls, status };
     }
 
     apply(table);
@@ -366,10 +360,6 @@
     state.controls?.controls?.remove();
     state.controls = null;
 
-    const toolbar = table.nextElementSibling;
-    if (toolbar?.classList?.contains("ee-grades-toolbar") && toolbar.children.length === 0) {
-      toolbar.remove();
-    }
     if (reordered || filtered.mutated) GE.markInternalMutation();
   }
 

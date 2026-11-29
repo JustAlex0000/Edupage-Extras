@@ -19,9 +19,15 @@ stats and timetable comparisons. Pick what you need in Settings.
 
 - Color-coded averages, subject sorting and filtering.
 - A Weights panel for subject categories and individual assessments.
+- Hide the grades legend and last sign-off time in Settings → Cleanup.
 - A Virtual Grade Calculator. Add hypothetical grades and see how your average
   would change, using EduPage's weights. Numeric and percentage grading are supported.
 - Export to CSV, JSON or text.
+
+### eTest
+
+- View question count, secure window, and visibility settings on open eTest
+  assignments with the opt-in Test Assignment Info switch.
 
 ### Attendance
 
