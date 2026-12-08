@@ -1,9 +1,7 @@
 /**
  * grades-debug.js
  *
- * Debug-only helpers for the grades attendance-stats pipeline: gated console
- * logging and the `data-ee-grades-attendance-debug` DOM dump consumed by
- * "Report a Problem" diagnostics. Only grades-attendance.js calls into this.
+ * Debug-only helpers for the grades attendance-stats pipeline.
  */
 
 (function () {
@@ -33,22 +31,6 @@
         aliases: Array.from(entry.aliases || []).sort(),
       }));
     }
-    function syncAttendanceDebug(debug) {
-      const value = debug ? JSON.stringify(debug) : "";
-
-      try {
-        if (document?.documentElement) {
-          if (value) {
-            document.documentElement.dataset.eeGradesAttendanceDebug = value;
-          } else {
-            delete document.documentElement.dataset.eeGradesAttendanceDebug;
-          }
-        }
-      } catch (error) {
-        debugWarn("Could not sync attendance debug dataset.", error);
-      }
-    }
-
     // Manual decode instead of the classic <textarea>.innerHTML trick — that's
     // spec-safe (textarea is a raw-text element, never parses child markup) but
     // extension-store linters flag any dynamic innerHTML assignment on sight.
@@ -60,6 +42,5 @@
     log: debugLog,
     warn: debugWarn,
     summarizeSubjectsForDebug,
-    syncAttendanceDebug,
   };
 })();

@@ -49,7 +49,7 @@ const AI_LOCAL_ENDPOINTS = {
   lmstudio: "http://127.0.0.1:1234",
 };
 const AI_QUESTION_TYPES = new Set([
-  "question", "choice", "dropdown", "fill-in", "matching", "ordering", "mixed",
+  "question", "choice", "dropdown", "fill-in", "matching", "ordering", "grouping", "mixed",
 ]);
 // Chromium can terminate a worker whose fetch has not responded in 30 seconds.
 const AI_REQUEST_TIMEOUT_MS = 25_000;
@@ -167,7 +167,7 @@ async function sendAnalytics(name, origin = UMAMI_ORIGIN, websiteId = UMAMI_WEBS
     }
     const enabled = await new Promise((resolve) => {
       chrome.storage.local.get([ANALYTICS_ENABLED_KEY], (values) => {
-        resolve(!chrome.runtime.lastError && values?.[ANALYTICS_ENABLED_KEY] !== false);
+        resolve(!chrome.runtime.lastError && values?.[ANALYTICS_ENABLED_KEY] === true);
       });
     });
     if (!enabled) return false;
@@ -210,7 +210,10 @@ const AI_LOG_KEY = "eeAiActivityLog";
 const AI_LOG_ENABLED_KEY = "eeAiActivityLogEnabled";
 const AI_LOG_EVENTS = new Set(["started", "received", "failed", "applied", "not_applied", "cancelled", "shortcut_buttons", "shortcut_no_question", "shortcut_unreachable", "shortcut_received", "queue_started", "queue_finished", "queue_stopped", "queue_unsupported"]);
 const AI_LOG_ERRORS = new Set(["timeout", "network", "http", "output_limit", "empty", "invalid", "configuration", "unknown"]);
-const AI_LOG_MODELS = new Set(["gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-luna", "gpt-6-astra", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.5", "gpt-4o", "gpt-4o-mini"]);
+const AI_LOG_MODELS = new Set([
+  "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-luna", "gpt-6-sol",
+  "gpt-6-astra", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.6-sol", "gpt-5.5", "gpt-4o", "gpt-4o-mini",
+]);
 let aiLogQueue = Promise.resolve();
 
 function normalizeAiLogEntry(raw, now = Date.now()) {
@@ -332,6 +335,14 @@ function sanitizeAiQuestion(raw) {
   const interactionData = {};
   const options = sanitizeAiStringList(source.options);
   if (options.length) interactionData.options = options;
+  if (source.choiceLimit === 1) interactionData.choiceLimit = 1;
+  if (type === "grouping") {
+    const groups = sanitizeAiStringList(source.groups);
+    if (!groups.length || groups.length !== source.groups.length || !options.length || options.length !== source.options.length) {
+      throw new Error("The category question could not be read.");
+    }
+    interactionData.groups = groups;
+  }
   if (Array.isArray(source.dropdowns)) {
     interactionData.dropdowns = source.dropdowns.slice(0, 30)
       .map((choices) => sanitizeAiStringList(choices, 40))
@@ -362,7 +373,10 @@ function buildAiQuestionPrompt(question, referenceNotes = "") {
     "Return one JSON object only, without markdown.",
     "Use zero-based indexes that refer to the supplied options.",
     "Schema:",
-    '{"answer":"short answer or hint","choiceIndexes":[0],"ordering":[0,1],"fillIns":["text"],"dropdownIndexes":[0],"matches":[{"left":0,"right":1}]}',
+    '{"answer":"short answer or hint","choiceIndexes":[0],"ordering":[0,1],"fillIns":["text"],"dropdownIndexes":[0],"matches":[{"left":0,"right":1}]'
+      + (question.type === "grouping" ? ',"groupIndexes":[0,1]}' : "}"),
+    question.interactionData.choiceLimit === 1 ? "This is single choice. Return exactly one choice index." : "",
+    question.type === "grouping" ? "Return one group index per option in its given order. Group indexes refer to groups. Multiple items may go in the same group. Ignore the items' current positions." : "",
     "For multiple blanks, fillIns must contain one value for every blank in DOM order. For multiple dropdowns, dropdownIndexes must contain one index for every dropdown in DOM order.",
     "For code answers, return only the code needed in the input, without markdown fences or an explanation.",
     "For an elaboration answer, put the complete response in the single fillIns item.",
@@ -437,7 +451,8 @@ function buildGeminiGenerationConfig(model = "", thinkingLevel = "default") {
   const modelId = String(model || "").replace(/^models\//, "").toLowerCase();
   if (/^gemini-[34](?:[.-]|$)/.test(modelId)) {
     if (thinkingLevel === "off") {
-      generationConfig.thinkingConfig = { thinkingLevel: /^gemini-(?:4|3\.[1-9])/.test(modelId) ? "LOW" : "MINIMAL" };
+      const supportsMinimal = /^gemini-3(?:-flash-preview|\.1-flash-lite|\.5-flash-lite|\.6-flash)(?:-|$)/.test(modelId);
+      generationConfig.thinkingConfig = { thinkingLevel: supportsMinimal ? "MINIMAL" : "LOW" };
     } else if (thinkingLevel === "low") {
       generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
     } else if (thinkingLevel === "high") {
@@ -655,6 +670,15 @@ function validateAiSuggestion(raw, question) {
     dropdownIndexes,
     matches,
   };
+  if (question.interactionData.choiceLimit === 1 && suggestion.choiceIndexes.length !== 1) suggestion.choiceIndexes = [];
+  if (question.type === "grouping") {
+    const indexes = raw.groupIndexes;
+    const groupCount = question.interactionData.groups.length;
+    if (!Array.isArray(indexes) || indexes.length !== optionsCount || !indexes.every(index => Number.isInteger(index) && index >= 0 && index < groupCount)) {
+      throw new Error("The model did not assign every item to a valid category.");
+    }
+    return { ...suggestion, choiceIndexes: [], groupIndexes: indexes };
+  }
   if (!["choice", "mixed"].includes(question.type)) suggestion.choiceIndexes = [];
   if (question.type !== "ordering") suggestion.ordering = [];
   if (!["fill-in", "mixed"].includes(question.type)) suggestion.fillIns = [];

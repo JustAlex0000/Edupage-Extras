@@ -48,12 +48,14 @@ async function mount(source = "import") {
   let renders = 0;
   let requests = 0;
   let pendingRead;
+  let latestRender;
+  let widgetDate = "2026-10-19";
   const timers = new Map();
   let timerId = 0;
   const profile = source === "import"
     ? { version: 1, source, name: "Synthetic", cycleWeeks: 1, anchorMonday: "2026-10-19", templates: [[{ weekday: 0, title: "Other", startTime: "09:00", endTime: "10:00" }]] }
     : { version: 1, source, name: "Synthetic", origin: "https://example.edupage.org", ownerId: "A", ownerLabel: "A" };
-  const window = { top: null, addEventListener() {}, __eeTimetableWidgetDate: () => "2026-10-19",
+  const window = { top: null, addEventListener() {}, __eeTimetableWidgetDate: () => widgetDate,
     __eeComparisonReader: { parseTimetableTimeRange: () => ({ startTime: "08:00", endTime: "08:45" }), normalizeTimetablePeriods: value => value } };
   window.top = window;
   const context = { window, URLSearchParams, EEComparison: C, Date,
@@ -65,16 +67,19 @@ async function mount(source = "import") {
     EEComparisonUI: {
       storage: async () => ({ [C.KEY]: profile, [C.ENABLED_KEY]: true }),
       t: key => key, el: () => new Node(),
-      renderCompact(node) { renders++; node.replaceChildren(new Node("details")); },
-      message() { requests++; return new Promise(resolve => { pendingRead = resolve; }); },
+      renderCompact(node, state) { renders++; latestRender = state; node.replaceChildren(new Node("details")); },
+      message() { requests++; return new Promise((resolve, reject) => { pendingRead = { resolve, reject }; }); },
     },
   };
   vm.runInNewContext(fs.readFileSync(require.resolve("../scripts/lib/ee-common.js"), "utf8") + "\n" + fs.readFileSync(require.resolve("../scripts/timetable-comparison.js"), "utf8"), context);
   await new Promise(setImmediate);
   return { widget, body, host, get row() { return host.children.find(node => node.id === "ee-comparison-view") || widget.children.find(node => node.id === "ee-comparison-view"); },
     get renders() { return renders; }, get requests() { return requests; },
-    async completeRead() { pendingRead({ data: { lessons: [], dates: ["2026-10-19"] } }); await Promise.resolve(); },
-    async replaceWidget({ wrapper = false, subject = "Example" } = {}) {
+    get view() { return latestRender; },
+    async completeRead(lessons = []) { pendingRead.resolve({ data: { lessons, dates: [widgetDate] } }); await Promise.resolve(); },
+    async failRead() { pendingRead.reject(new Error("Unavailable")); await Promise.resolve(); },
+    async replaceWidget({ wrapper = false, subject = "Example", date = widgetDate } = {}) {
+      widgetDate = date;
       const item = new Node("li"); item.subject = subject;
       const replacement = new Node("ul", [item]);
       if (wrapper) {
@@ -114,6 +119,26 @@ test("native widget refresh does not restart an in-flight class read", async () 
   assert.equal(state.requests, 1);
   await state.completeRead();
   assert.equal(state.renders, 1);
+});
+
+test("a failed refresh keeps only the last successful comparison for the same week", async () => {
+  const state = await mount("class");
+  const lesson = { date: "2026-10-19", title: "Other", startTime: "09:00", endTime: "10:00" };
+  await state.completeRead([lesson]);
+  const details = state.row.children[0];
+  const refresh = state.view.onRefresh();
+  assert.equal(state.row.children[0], details);
+  await state.failRead();
+  await refresh;
+  assert.equal(state.view.other[0].title, lesson.title);
+  assert.equal(state.view.stale, true);
+  assert.equal(state.view.allowGaps, false);
+
+  await state.replaceWidget({ date: "2026-10-26" });
+  await state.failRead();
+  assert.equal(state.view.stale, false);
+  assert.equal(state.view.other.length, 0);
+  assert.equal(state.view.allowGaps, false);
 });
 
 

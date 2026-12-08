@@ -154,7 +154,7 @@ const TIMETABLE_SYNC_CACHE_KEY = "eeTimetableSyncCache";
 const UPDATE_STATUS_KEY = "eeUpdateStatus";
 const UPDATE_REMINDER_ENABLED_KEY = "eeUpdateReminderEnabled";
 const ANALYTICS_ENABLED_KEY = "eeAnalyticsEnabled";
-let analyticsPreference = true;
+let analyticsPreference = false;
 let analyticsPermissionSupported = false;
 let analyticsPermissionGranted = true;
 let analyticsPermissionAvailable = true;
@@ -217,35 +217,38 @@ const AI_MODEL_PRESETS = {
 		{ id: "deepseek-v4-pro", label: "DeepSeek V4 Pro" },
 	],
 	openai: [
+		{ id: "gpt-6-luna", label: "GPT-6 Luna" },
+		{ id: "gpt-6.2-sol", label: "GPT-6.2 Sol" },
+		{ id: "gpt-6.2-astra", label: "GPT-6.2 Astra" },
 		{ id: "gpt-6.1-terra", label: "GPT-6.1 Terra" },
 		{ id: "gpt-6.1-sol", label: "GPT-6.1 Sol" },
-		{ id: "gpt-6-luna", label: "GPT-6 Luna" },
+		{ id: "gpt-6-sol", label: "GPT-6 Sol" },
 		{ id: "gpt-6-astra", label: "GPT-6 Astra" },
 		{ id: "gpt-5.6-terra", label: "GPT-5.6 Terra" },
 		{ id: "gpt-5.6-luna", label: "GPT-5.6 Luna" },
 		{ id: "gpt-5.6-sol", label: "GPT-5.6 Sol" },
 		{ id: "gpt-5.5", label: "GPT-5.5" },
-		{ id: "gpt-4o-mini", label: "GPT-4o Mini" },
-		{ id: "gpt-4o", label: "GPT-4o" },
-		{ id: "o3-mini", label: "o3-mini" },
 	],
 	gemini: [
-		{ id: "gemini-4-argon", label: "Gemini 4 Argon" },
+		{ id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" },
+		{ id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
+		{ id: "gemini-4-neon", label: "Gemini 4 Neon" },
 		{ id: "gemini-4-carbon", label: "Gemini 4 Carbon" },
 		{ id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
-		{ id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+		{ id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
 		{ id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash-Lite" },
-		{ id: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-		{ id: "gemini-3-flash-preview", label: "Gemini 3 Flash Preview" },
+	],
+	nvidia: [
+		{ id: "nvidia/nemotron-3.5-super-vl-120b-a12b", label: "Nemotron 3.5 Super VL" },
+	],
+	openrouter: [
+		{ id: "google/gemini-3.5-flash-lite", label: "Google Gemini 3.5 Flash-Lite" },
+		{ id: "google/gemini-4-hydrogen", label: "Google Gemini 4 Hydrogen" },
+		{ id: "deepseek/deepseek-v4-pro", label: "DeepSeek V4 Pro 0423" },
 	],
 };
 
 const AI_DEFAULT_MODELS = {
-	deepseek: "deepseek-flash",
-	openai: "gpt-5.6-terra",
-	gemini: "gemini-2.5-flash",
-	nvidia: "nvidia/llama-3.3-nemotron-super-49b-v1",
-	openrouter: "openai/gpt-4o-mini",
 	ollama: "qwen2.5:7b",
 	lmstudio: "qwen2.5:7b",
 };
@@ -714,7 +717,7 @@ chrome.storage.local.get(
 		halfyearStartInput.value = normalizeDateInput(result[HALFYEAR_START_KEY]);
 		halfyearEndInput.value = normalizeDateInput(result[HALFYEAR_END_KEY]);
 		updateReminderToggle.checked = result[UPDATE_REMINDER_ENABLED_KEY] !== false;
-		analyticsPreference = result[ANALYTICS_ENABLED_KEY] !== false;
+		analyticsPreference = result[ANALYTICS_ENABLED_KEY] === true;
 		analyticsSettingsLoaded = true;
 		renderAnalyticsToggle();
 		syncCustomThemeInputs(customTheme);
@@ -1619,7 +1622,8 @@ function applyProviderToUi(provider, stored) {
 	const apiKey = stored[apiKeyKey] ?? (stored[AI_PROVIDER_KEY] === provider ? stored[AI_ACCESS_TOKEN_KEY] : "") ?? "";
 	if (aiAccessTokenInput) aiAccessTokenInput.value = apiKey;
 
-	const model = stored[modelKey] ?? (stored[AI_PROVIDER_KEY] === provider ? stored[AI_MODEL_KEY] : "") ?? AI_DEFAULT_MODELS[provider] ?? "";
+	const legacyModel = stored[AI_PROVIDER_KEY] === provider ? stored[AI_MODEL_KEY] : undefined;
+	const model = stored[modelKey] ?? legacyModel ?? AI_DEFAULT_MODELS[provider];
 	renderAiModelOptions(provider, model);
 
 	const endpoint = stored[endpointKey] ?? (stored[AI_PROVIDER_KEY] === provider ? stored[AI_ENDPOINT_KEY] : "") ?? AI_DEFAULT_ENDPOINTS[provider] ?? "";
@@ -1819,7 +1823,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 		renderUpdateStatus(changes[UPDATE_STATUS_KEY].newValue);
 	}
 	if (changes[ANALYTICS_ENABLED_KEY]) {
-		analyticsPreference = changes[ANALYTICS_ENABLED_KEY].newValue !== false;
+		analyticsPreference = changes[ANALYTICS_ENABLED_KEY].newValue === true;
 		renderAnalyticsToggle();
 	}
 });

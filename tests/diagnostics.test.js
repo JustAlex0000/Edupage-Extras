@@ -31,7 +31,7 @@ function collectPage(redact) {
   };
   table.classList.contains = (name) => table.classList.includes(name);
   const logger = { error() {}, warn() {} };
-  const window = { addEventListener() {} };
+  const window = { addEventListener() {}, __eeGrades: { state: { attendanceStatsCache: { privateText } } } };
   window.top = window;
   window.self = window;
   const context = {
@@ -80,6 +80,8 @@ test("default page reports contain structural diagnostics without names, tooltip
 test("explicit unredacted page reports preserve intended diagnostic details", () => {
   const { result, privateText } = collectPage(false);
   assert.equal(result.redacted, false);
+  assert.equal(result.gradesAttendanceStatsLoaded, true);
+  assert.equal(Object.hasOwn(result, "gradesAttendanceDebugDataset"), false);
   assert.ok(result.frame.url.includes(privateText));
   assert.equal(result.frame.title, privateText);
   assert.equal(result.gradesSample.subjects[0].subject, privateText);

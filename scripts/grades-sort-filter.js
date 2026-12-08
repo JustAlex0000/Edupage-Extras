@@ -37,12 +37,13 @@
     const rightValid = Number.isFinite(right.average);
     if (leftValid !== rightValid) return leftValid ? -1 : 1;
     if (!leftValid) return 0;
-    if (left.averageScale !== right.averageScale) {
-      return left.originalIndex - right.originalIndex;
-    }
+    // Keep marks and percentages in separate groups with a stable group order.
+    const leftPercent = left.averageScale === "percent";
+    const rightPercent = right.averageScale === "percent";
+    if (leftPercent !== rightPercent) return leftPercent ? 1 : -1;
 
-    const leftQuality = left.averageScale === "percent" ? -left.average : left.average;
-    const rightQuality = right.averageScale === "percent" ? -right.average : right.average;
+    const leftQuality = leftPercent ? -left.average : left.average;
+    const rightQuality = rightPercent ? -right.average : right.average;
     return (leftQuality - rightQuality) * (bestFirst ? 1 : -1);
   }
 

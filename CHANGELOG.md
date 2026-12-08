@@ -4,6 +4,21 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## 1.1.8 — 2026-12-08
+
+- Sort numeric marks and percentage averages separately in Grades.
+- Wait for a filled credential field before auto-login submits.
+- Keep the last loaded class timetable when a refresh fails. Mark it stale
+  and hide shared gaps until fresh data is available.
+- Require an explicit opt-in for usage analytics. Remove page URLs from
+  Grades JSON exports and keep raw attendance diagnostics out of the page.
+- In Experimental, add drag-to-category questions, fix how the helper applies
+  dropdown and single-choice answers, and silently skip images without text
+  descriptions. Refresh the OpenAI, Gemini, NVIDIA and OpenRouter model lists.
+- Move Chrome Web Store publishing to the V2 API.
+
+This GitHub release also includes the changes listed under 1.1.6 and 1.1.7.
+
 ## 1.1.7 — 2026-11-29
 
 - Add opt-in Test Assignment Info with question count, secure window, and

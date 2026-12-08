@@ -109,6 +109,14 @@ school-specific defaults off.
 6. Check both publishing jobs (`gh run watch`). A GitHub Release does not mean
    the Chrome submission succeeded or that Google's review is complete.
 
+The Chrome publishing job uses the Chrome Web Store V2 API. Set the GitHub
+Actions variable `CWS_PUBLISHER_ID` to the ID in the Chrome Developer Dashboard
+under **Publisher → Settings**. Keep the existing extension ID and OAuth
+credentials in Actions secrets. The store job is skipped when the publisher ID
+is unset. For local publishing, pass the publisher ID as
+`PUBLISHER_ID` alongside `EXTENSION_ID`, `CLIENT_ID`, `CLIENT_SECRET`, and
+`REFRESH_TOKEN`.
+
 Firefox publication is paused following Mozilla's moderation decision. Tags do
 not submit to AMO. Once Mozilla permits resubmission, explicitly set the repository
 Actions variable `AMO_PUBLISH_ENABLED` to `true` and manually run

@@ -74,7 +74,6 @@
       schema: "edupage-extras.grades.v1",
       exportedAt: new Date().toISOString(),
       source: "Edupage Extras grades enhancer",
-      pageUrl: window.location.href,
       attendanceIncluded: withAttendance,
       subjectCount: subjects.length,
       subjects,

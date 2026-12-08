@@ -83,7 +83,7 @@ English, Slovak, and Czech under Settings → Privacy and in the popup footer.
 Settings and school-data caches are stored in your browser profile. The extension
 uses your existing EduPage session to load the school data needed by its tools.
 
-Usage analytics are enabled by default in Chrome. Turn them off in
+Usage analytics are off by default. You can enable them in
 **Settings → Privacy**. They send fixed usage events to `analytics.kryptosss.xyz`,
 without school URLs, account details or page content in the payload. The server
 receives normal connection information, including your IP address and browser

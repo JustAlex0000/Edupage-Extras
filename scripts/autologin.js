@@ -68,14 +68,7 @@
   }
 
   function isFieldFilled(input) {
-    if (input.value && input.value.trim().length > 0) return true;
-
-    try {
-      const bg = window.getComputedStyle(input).backgroundColor;
-      if (bg && /rgb\(232,\s*240,\s*254\)/.test(bg)) return true;
-    } catch (_) { /* ignore */ }
-
-    return false;
+    return String(input.value || "").trim().length > 0;
   }
 
   function findSubmitControl(container) {

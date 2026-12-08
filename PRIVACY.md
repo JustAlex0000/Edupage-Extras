@@ -4,7 +4,7 @@ Last updated November 25, 2026.
 
 ## Usage analytics
 
-Edupage Extras uses a self-hosted Umami server at `analytics.kryptosss.xyz`
+Edupage Extras uses an Umami server at `analytics.kryptosss.xyz`
 to measure extension usage. When analytics are enabled, the extension sends an
 HTTPS request with a fixed extension identifier and a generic pageview when
 an EduPage page loads. It also sends an event when Stay Active Mode is enabled
@@ -14,10 +14,9 @@ The server receives the request IP address and browser user agent. Analytics
 requests omit cookies, credentials, referrers, actual EduPage URLs, school
 names, page content, and account details.
 
-You can stop future analytics requests in **Settings → Privacy → Usage
-analytics**. On Chromium browsers, analytics are enabled by default. On
-Firefox, the extension also requires the optional **Technical and interaction
-data** permission before sending analytics.
+Analytics are off by default. You can enable or disable them in **Settings →
+Privacy → Usage analytics**. Firefox also requires the optional **Technical
+and interaction data** permission before sending analytics.
 
 ## Data processed in your browser
 

@@ -2105,7 +2105,6 @@
         ensureCurrent();
         if (cached) {
           GE.state.attendanceStatsCache = cached;
-          GE.debug.syncAttendanceDebug(cached.debug || null);
           return cached;
         }
         const ttdayHtml = await fetchText("/dashboard/eb.php?mode=ttday", { signal });
@@ -2300,9 +2299,6 @@
           predictionState: "ready",
           debug: baseDebug,
         };
-
-        window.__eeGradesAttendanceDebug = baseDebug;
-        GE.debug.syncAttendanceDebug(baseDebug);
 
         ensureCurrent();
         GE.state.attendanceStatsCache = baseStats;

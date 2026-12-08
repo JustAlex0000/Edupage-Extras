@@ -129,7 +129,7 @@
       if (!other.length) expanded.append(el("p", t("eeCompareNoLessons")));
     }
     if (!daily && allowGaps && ownKnown && otherKnown) expanded.append(el("p", `${t("eeCompareGaps")}: ${data.gaps.length ? data.gaps.map(g => `${g.startTime}–${g.endTime}`).join(" · ") : t("eeCompareNoGaps")}`));
-    expanded.append(el("small", notice));
+    if (notice) expanded.append(el("small", notice));
     if (onRefresh) expanded.append(button("eeCompareRefresh", onRefresh));
     details.append(expanded);
     return details;
@@ -214,20 +214,27 @@
       else if (!ownKnown || !otherKnown) day.append(el("p", t("eeCompareMissingDay")));
       chart.append(day);
     }
-    scroll.append(chart); details.append(scroll, el("small", notice));
+    scroll.append(chart);
+    details.append(scroll);
+    if (notice) details.append(el("small", notice));
     return details;
   }
 
-  function renderCompact(target, { dates, own, other, name, ownDates = [], otherDates = [], daily = false, allowGaps = true, notice = "", onRefresh, normalView = false, onViewChange }) {
+  function renderCompact(target, { dates, own, other, name, ownDates = [], otherDates = [], daily = false, allowGaps = true, notice = "", stale = false, onRefresh, normalView = false, onViewChange }) {
     const openDays = new Set(Array.from(target.querySelectorAll?.(".ee-comparison-compact-day[open]") || []).map(node => node.dataset.date));
     target.replaceChildren();
     target.classList.remove("ee-comparison-week-strip");
     target.classList.toggle("ee-comparison-home", daily);
+    if (stale) {
+      const status = el("small", notice);
+      status.setAttribute("role", "status");
+      target.append(status);
+    }
     if (!daily) {
       const toggle = button(normalView ? "eeCompareComparisonView" : "eeCompareNormalView", () => onViewChange?.(!normalView));
       toggle.setAttribute("aria-pressed", String(normalView));
       target.append(toggle);
-      const timeline = renderWeekTimeline({ dates, own, other, name, ownDates, otherDates, allowGaps, notice });
+      const timeline = renderWeekTimeline({ dates, own, other, name, ownDates, otherDates, allowGaps, notice: stale ? "" : notice });
       timeline.hidden = normalView;
       target.append(timeline);
       if (onRefresh) target.append(button("eeCompareRefresh", onRefresh));
@@ -235,7 +242,7 @@
     }
     for (const date of dates) {
       const day = compactDay({ date, own: own.filter(l => l.date === date), other: other.filter(l => l.date === date),
-        name, ownKnown: ownDates.includes(date), otherKnown: otherDates.includes(date), daily, allowGaps, notice, onRefresh });
+        name, ownKnown: ownDates.includes(date), otherKnown: otherDates.includes(date), daily, allowGaps, notice: stale ? "" : notice, onRefresh });
       day.open = openDays.has(date);
       target.append(day);
     }

@@ -308,6 +308,19 @@ runTest("percentage averages sort higher values as better", () => {
   );
 });
 
+runTest("mixed averages sort each scale consistently even when the original rows interleave", () => {
+  const { sortSubjectEntries } = loadGradesEnhancerInternals();
+  const entries = [
+    { name: "Lower mark", average: 3, averageScale: "grade", originalIndex: 0 },
+    { name: "Lower percent", average: 80, averageScale: "percent", originalIndex: 1 },
+    { name: "Better mark", average: 1, averageScale: "grade", originalIndex: 2 },
+    { name: "Higher percent", average: 95, averageScale: "percent", originalIndex: 3 },
+    { name: "Missing", average: NaN, originalIndex: 4 },
+  ];
+  assert.deepEqual(Array.from(sortSubjectEntries(entries, "average-best"), entry => entry.average), [1, 3, 95, 80, NaN]);
+  assert.deepEqual(Array.from(sortSubjectEntries(entries, "average-worst"), entry => entry.average), [3, 1, 80, 95, NaN]);
+});
+
 runTest("date-only parsing rejects calendar overflow dates", () => {
   const { parseDateOnly, normalizeDateInput } = loadGradesEnhancerInternals();
 

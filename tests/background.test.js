@@ -419,6 +419,19 @@ runTest("AI question and model responses are bounded before reaching the page", 
   );
 });
 
+test("category answers require exactly one valid destination per item", () => {
+  const { sanitizeAiQuestion, buildAiQuestionPrompt, validateAiSuggestion } = loadBackgroundInternals();
+  const question = sanitizeAiQuestion({ type: "grouping", plainBody: "Sort the practice items",
+    interactionData: { groups: ["Warm", "Cool"], options: ["Red", "Orange", "Blue"] } });
+  assert.match(buildAiQuestionPrompt(question), /groupIndexes/);
+  assert.deepEqual(Array.from(validateAiSuggestion({ groupIndexes: [0, 0, 1] }, question).groupIndexes), [0, 0, 1]);
+  for (const groupIndexes of [undefined, [0, 1], [0, 0, 2], [0, 0, "1"]]) {
+    assert.throws(() => validateAiSuggestion({ groupIndexes }, question), /valid category/);
+  }
+  assert.throws(() => sanitizeAiQuestion({ type: "grouping", plainBody: "Sort",
+    interactionData: { groups: ["Warm"], options: ["", "Red"] } }), /could not be read/);
+});
+
 runTest("AI matching prompts distinguish shuffled rows from answer connections", () => {
   const { buildAiQuestionPrompt } = loadBackgroundInternals();
   const prompt = buildAiQuestionPrompt({
@@ -938,7 +951,7 @@ test("analytics stays inactive without a valid HTTPS origin and website ID", asy
 
 test("configured analytics sends to the configured Umami website", async () => {
   let request;
-  const { sendAnalyticsPageview } = loadBackgroundInternals({}, {
+  const { sendAnalyticsPageview } = loadBackgroundInternals({ eeAnalyticsEnabled: true }, {
     fetch: async (url, options) => { request = { url, options }; return { ok: true }; },
   });
   assert.equal(await sendAnalyticsPageview(), true);
@@ -948,7 +961,7 @@ test("configured analytics sends to the configured Umami website", async () => {
 
 test("analytics sends only a synthetic pageview with credentials and referrer omitted", async () => {
   let request;
-  const { sendAnalyticsPageview } = loadBackgroundInternals({}, {
+  const { sendAnalyticsPageview } = loadBackgroundInternals({ eeAnalyticsEnabled: true }, {
     fetch: async (url, options) => { request = { url, options }; return { ok: true }; },
   });
   assert.equal(await sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), true);
@@ -962,12 +975,14 @@ test("analytics sends only a synthetic pageview with credentials and referrer om
   });
 });
 
-test("analytics opt-out prevents requests", async () => {
+test("analytics defaults off and requires an explicit opt-in", async () => {
   let requests = 0;
-  const { sendAnalyticsPageview } = loadBackgroundInternals({ eeAnalyticsEnabled: false }, {
-    fetch: async () => { requests++; return { ok: true }; },
-  });
-  assert.equal(await sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
+  for (const settings of [{}, { eeAnalyticsEnabled: false }]) {
+    const { sendAnalyticsPageview } = loadBackgroundInternals(settings, {
+      fetch: async () => { requests++; return { ok: true }; },
+    });
+    assert.equal(await sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
+  }
   assert.equal(requests, 0);
 });
 
@@ -978,19 +993,19 @@ test("Firefox requires the browser's technical and interaction data permission",
     browser: { permissions: { getAll: async () => ({ data_collection: [] }) } },
     fetch: async () => { requests++; return { ok: true }; },
   };
-  assert.equal(await loadBackgroundInternals({}, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
+  assert.equal(await loadBackgroundInternals({ eeAnalyticsEnabled: true }, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
   overrides.browser.permissions.getAll = async () => ({ data_collection: ["technicalAndInteraction"] });
-  assert.equal(await loadBackgroundInternals({}, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), true);
+  assert.equal(await loadBackgroundInternals({ eeAnalyticsEnabled: true }, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), true);
   assert.equal(requests, 1);
   overrides.browser.permissions.getAll = async () => { throw new Error("unavailable"); };
-  assert.equal(await loadBackgroundInternals({}, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
+  assert.equal(await loadBackgroundInternals({ eeAnalyticsEnabled: true }, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
   assert.equal(requests, 1);
 });
 
 test("analytics reads the opt-out after Firefox's asynchronous permission check", async () => {
   let resolvePermission;
   let requests = 0;
-  const settings = {};
+  const settings = { eeAnalyticsEnabled: true };
   const { sendAnalyticsPageview } = loadBackgroundInternals(settings, {
     navigator: { userAgent: "Mozilla/5.0 Firefox/142.0" },
     browser: { permissions: { getAll: () => new Promise((resolve) => { resolvePermission = resolve; }) } },
@@ -1004,16 +1019,16 @@ test("analytics reads the opt-out after Firefox's asynchronous permission check"
 });
 
 test("analytics ignores network and HTTP failures", async () => {
-  const failed = loadBackgroundInternals({}, { fetch: async () => { throw new Error("offline"); } });
+  const failed = loadBackgroundInternals({ eeAnalyticsEnabled: true }, { fetch: async () => { throw new Error("offline"); } });
   assert.equal(await failed.sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
-  const rejected = loadBackgroundInternals({}, { fetch: async () => ({ ok: false }) });
+  const rejected = loadBackgroundInternals({ eeAnalyticsEnabled: true }, { fetch: async () => ({ ok: false }) });
   assert.equal(await rejected.sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
 });
 
 test("only top-frame EduPage page-context events trigger analytics", async () => {
   const listeners = [];
   const requests = [];
-  loadBackgroundInternals({}, {
+  loadBackgroundInternals({ eeAnalyticsEnabled: true }, {
     fetch: async (url, options) => { requests.push({ url, options }); return { ok: true }; },
   }, { listeners, analyticsConfig: { origin: analyticsOrigin, websiteId: analyticsWebsiteId } });
   const listener = listeners.at(-1);
@@ -1033,7 +1048,7 @@ test("only top-frame EduPage page-context events trigger analytics", async () =>
 
 test("feature analytics rejects names outside the allowlist", async () => {
   let requests = 0;
-  const { sendAnalytics } = loadBackgroundInternals({}, {
+  const { sendAnalytics } = loadBackgroundInternals({ eeAnalyticsEnabled: true }, {
     fetch: async () => { requests++; return { ok: true }; },
   });
   assert.equal(await sendAnalytics("example_feature", analyticsOrigin, analyticsWebsiteId), false);
@@ -1043,7 +1058,7 @@ test("feature analytics rejects names outside the allowlist", async () => {
 test("test-page event accepts messages only from the extension settings page", async () => {
   const listeners = [];
   const requests = [];
-  loadBackgroundInternals({}, {
+  loadBackgroundInternals({ eeAnalyticsEnabled: true }, {
     fetch: async (url, options) => { requests.push({ url, options }); return { ok: true }; },
   }, { listeners, analyticsConfig: { origin: analyticsOrigin, websiteId: analyticsWebsiteId } });
   const listener = listeners.at(-1);
@@ -1076,7 +1091,7 @@ test("feature analytics respects opt-out and Firefox data permission", async () 
   const fetch = async () => { requests++; return { ok: true }; };
   const optedOut = loadBackgroundInternals({ eeAnalyticsEnabled: false }, { fetch });
   assert.equal(await optedOut.sendAnalytics("stay_active_enabled", analyticsOrigin, analyticsWebsiteId), false);
-  const denied = loadBackgroundInternals({}, {
+  const denied = loadBackgroundInternals({ eeAnalyticsEnabled: true }, {
     fetch,
     navigator: { userAgent: "Firefox/142.0" },
     browser: { permissions: { getAll: async () => ({ data_collection: [] }) } },
@@ -1088,7 +1103,7 @@ test("feature analytics respects opt-out and Firefox data permission", async () 
 test("Stay Active transitions record only real enable and disable changes", async () => {
   const storageListeners = [];
   const events = [];
-  loadBackgroundInternals({}, {
+  loadBackgroundInternals({ eeAnalyticsEnabled: true }, {
     fetch: async (_url, options) => { events.push(JSON.parse(options.body).payload.name); return { ok: true }; },
   }, { storageListeners, analyticsConfig: { origin: analyticsOrigin, websiteId: analyticsWebsiteId } });
   const onChanged = storageListeners.at(-1);
@@ -1185,15 +1200,26 @@ test("OpenAI output-limit failures retain safe diagnostics without provider cont
   assert.equal(JSON.stringify(state.eeAiActivityLog).includes("SECRET"), false);
 });
 
-test("GPT-6 models use compatible reasoning requests and latest Gemini models never receive minimal", () => {
+test("current OpenAI and Gemini models use their supported lowest reasoning levels", () => {
   const { buildOpenAiChatBody, buildGeminiGenerationConfig } = loadBackgroundInternals();
-  for (const model of ["gpt-6.1-terra", "gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"]) {
+  for (const model of ["gpt-6.1-terra", "gpt-6-luna", "gpt-6-sol"]) {
     const body = buildOpenAiChatBody({ model, reasoningEffort: "off" }, "Synthetic prompt");
-    assert.equal(body.reasoning_effort, ["gpt-6.1-sol", "gpt-6-astra"].includes(model) ? "low" : "none");
+    assert.equal(body.reasoning_effort, "none");
     assert.equal(body.temperature, undefined);
   }
-  for (const model of ["gemini-4-carbon", "gemini-4-argon", "gemini-3.8-flash"]) {
-    assert.equal(buildGeminiGenerationConfig(model, "off").thinkingConfig.thinkingLevel, "LOW");
+  for (const model of ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-astra"]) {
+    const body = buildOpenAiChatBody({ model, reasoningEffort: "off" }, "Synthetic prompt");
+    assert.equal(body.reasoning_effort, "low");
+    assert.equal(body.temperature, undefined);
+    assert.equal(body.max_completion_tokens, 1_000);
+  }
+  for (const model of ["gemini-4-carbon", "gemini-4-argon", "gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash"]) {
+    const config = buildGeminiGenerationConfig(model, "off");
+    assert.equal(config.thinkingConfig.thinkingLevel, "LOW");
+    assert.equal(config.maxOutputTokens, 1_000);
+  }
+  for (const model of ["models/gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"]) {
+    assert.equal(buildGeminiGenerationConfig(model, "off").thinkingConfig.thinkingLevel, "MINIMAL");
   }
 });
 

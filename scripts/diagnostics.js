@@ -382,16 +382,7 @@
       errors: redact ? summarizeErrors() : errorLog.slice(),
       recordedContext: redact ? [] : recordedContext.slice(),
       recordedContextCount: recordedContext.length,
-      gradesAttendanceDebugDataset: (() => {
-        const raw = document.documentElement?.dataset?.eeGradesAttendanceDebug;
-        if (!raw) return null;
-        try {
-          const parsed = JSON.parse(raw);
-          return redact ? { present: true } : parsed;
-        } catch (_) {
-          return { present: true, parseError: true };
-        }
-      })(),
+      gradesAttendanceStatsLoaded: Boolean(window.__eeGrades?.state?.attendanceStatsCache),
       gradesSample,
       containers,
       collectedAt: new Date().toISOString(),

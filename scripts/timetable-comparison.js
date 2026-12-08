@@ -20,6 +20,8 @@
   let boundaryTimer = null;
   let generation = 0;
   let signature = "";
+  let lastLiveWeek = null;
+  let displayedLiveKey = null;
 
   function restoreNative() {
     hiddenNative?.classList.remove("ee-comparison-hidden-native");
@@ -53,6 +55,8 @@
     root = null;
     nativeRoot = null;
     signature = "";
+    lastLiveWeek = null;
+    displayedLiveKey = null;
   }
 
   function readDisplayed() {
@@ -91,22 +95,40 @@
     }
     signature = nextSignature;
     const stamp = ++generation;
-    if (!date) { restoreNative(); root.replaceChildren(U.el("span", U.t("eeCompareLiveUnavailable"))); return; }
+    if (!date) {
+      displayedLiveKey = null;
+      restoreNative();
+      root.replaceChildren(U.el("span", U.t("eeCompareLiveUnavailable")));
+      return;
+    }
     const dates = isWeekly() ? own.dates : [date];
-    root.replaceChildren(U.el("span", `${profile.name} · ${U.t("eeCompareLoading")}`));
+    const weekStart = C.monday(date);
+    const liveKey = profile.source === "class" && profile.origin === location.origin
+      ? JSON.stringify([profile.origin, profile.ownerId, weekStart]) : null;
+    const previous = liveKey && lastLiveWeek?.key === liveKey ? lastLiveWeek.data : null;
+    if (!previous || displayedLiveKey !== liveKey) {
+      displayedLiveKey = null;
+      root.replaceChildren(U.el("span", `${profile.name} · ${U.t("eeCompareLoading")}`));
+    }
     let other = { lessons: [], dates: [] };
     let failed = false;
     try {
-      if (profile.source === "import") other = { lessons: C.expand(profile, C.monday(date)), dates: Array.from({ length: 7 }, (_, i) => C.addDays(C.monday(date), i)) };
-      else if (profile.origin !== location.origin) throw new Error("eeCompareSchoolMismatch");
-      else other = (await U.message({ type: "ee-comparison-week", weekStart: C.monday(date), ownerId: profile.ownerId, force })).data;
-    } catch (_) { failed = true; }
+      if (profile.source === "import") other = { lessons: C.expand(profile, weekStart), dates: Array.from({ length: 7 }, (_, i) => C.addDays(weekStart, i)) };
+      else if (!liveKey) throw new Error("eeCompareSchoolMismatch");
+      else other = (await U.message({ type: "ee-comparison-week", weekStart, ownerId: profile.ownerId, force })).data;
+    } catch (_) {
+      failed = true;
+      if (previous) other = previous;
+    }
     if (stamp !== generation || !root?.isConnected) return;
+    if (liveKey && !failed) lastLiveWeek = { key: liveKey, data: other };
+    const stale = failed && Boolean(previous);
+    displayedLiveKey = liveKey;
     const lessons = C.included(other.lessons, profile.excludedGroups);
-    const notice = U.t(failed ? "eeCompareLiveUnavailable" : profile.source === "import"
+    const notice = U.t(stale ? "eeCompareStale" : failed ? "eeCompareLiveUnavailable" : profile.source === "import"
       ? profile.cycleWeeks === 2 ? "eeCompareTemplateFortnight" : "eeCompareTemplateWeekly" : "eeCompareLiveNotice");
     U.renderCompact(root, { dates, own: own.lessons, other: lessons, name: profile.name,
-      ownDates: own.dates, otherDates: other.dates, daily: !isWeekly(), allowGaps: !failed, notice, normalView,
+      ownDates: own.dates, otherDates: other.dates, daily: !isWeekly(), allowGaps: !failed, notice, stale, normalView,
       onViewChange: value => { normalView = value; syncNativeView(); signature = ""; refresh(); }, onRefresh: profile.source === "class" ? () => refresh(true) : undefined });
     syncNativeView();
     root.title = notice;

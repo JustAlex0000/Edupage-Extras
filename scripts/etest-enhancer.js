@@ -233,16 +233,19 @@
   }
 
   function getChoiceLabels(select) {
+    return getDropdownOptions(select).map(getOptionText);
+  }
+
+  function getDropdownOptions(select) {
     const options = Array.from((select && select.options) || []);
     const seen = new Set();
-    return options.reduce((labels, option, index) => {
-      if (isPlaceholderOption(option, index)) return labels;
+    return options.filter((option, index) => {
+      if (option.disabled || option.hidden || option.parentElement?.disabled || isPlaceholderOption(option, index)) return false;
       const label = getOptionText(option);
-      if (!label || seen.has(label)) return labels;
+      if (!label || seen.has(label)) return false;
       seen.add(label);
-      labels.push(label);
-      return labels;
-    }, []);
+      return true;
+    });
   }
 
   function selectedOptionLabels(select) {
@@ -295,7 +298,7 @@
       if (element.getAttribute("aria-checked") === "true") return true;
       if (element.getAttribute("aria-selected") === "true") return true;
     }
-    if (["selected", "checked", "isSelected", "is-selected"].some((name) => hasClass(element, name))) {
+    if (["selected", "checked", "isSelected", "is-selected", "etest-answered"].some((name) => hasClass(element, name))) {
       return true;
     }
     return Boolean(
@@ -351,10 +354,10 @@
       return { plain: "", html: "" };
     }
     if (tagName === "IMG") {
-      if (!includeImages) return { plain: "", html: "" };
+      const alt = normalizeInlineText(node.alt || (node.getAttribute && node.getAttribute("alt")) || "");
+      if (!includeImages) return { plain: alt, html: escapeHtml(alt) };
       const source = sanitizeImageSource(node.currentSrc || node.src || (node.getAttribute && node.getAttribute("src")));
       if (!source) return { plain: "", html: "" };
-      const alt = normalizeInlineText(node.alt || (node.getAttribute && node.getAttribute("alt")) || "");
       return {
         plain: alt ? `\n[${alt}]\n` : "\n",
         html: `<img src="${escapeHtml(source)}" alt="${escapeHtml(alt)}" style="max-width:100%;height:auto;">`,
@@ -508,6 +511,7 @@
 
   function getQuestionType(content) {
     if (!content || typeof content.querySelector !== "function") return "question";
+    if (content.querySelector(".etest-agroups")) return "grouping";
     const types = [
       ["ordering", ".etest-alist-ordering"],
       ["matching", ".etest-pair-item"],
@@ -534,6 +538,13 @@
       interactionData.options = Array.from(content.querySelectorAll(".etest-alist-answer"))
         .map(extractElementText)
         .filter(Boolean);
+    }
+    if (type === "choice" || type === "mixed") {
+      if (hasSingleChoice(content)) interactionData.choiceLimit = 1;
+    }
+    if (type === "grouping") {
+      interactionData.groups = getGroupingTargets(content).map(group => group.label);
+      interactionData.options = getGroupingItems(content).map(extractElementText);
     }
     if (type === "dropdown" || type === "mixed") {
       interactionData.dropdowns = Array.from(content.querySelectorAll("select"))
@@ -865,8 +876,7 @@
   }
 
   function getDropdownOption(select, answerIndex) {
-    return Array.from((select && select.options) || [])
-      .filter((option, index) => !isPlaceholderOption(option, index))[answerIndex] || null;
+    return getDropdownOptions(select)[answerIndex] || null;
   }
 
   function setControlValue(control, value) {
@@ -892,6 +902,23 @@
     }
   }
 
+  function applyDropdownOption(select, answerIndex) {
+    const option = getDropdownOption(select, answerIndex);
+    if (!option || select.disabled || selectedOptionLabels(select).length) return 0;
+    if (hasClass(select, "etest-answer-input-field-select")) {
+      const event = new CustomEvent("ee-etest-ai-select-option", {
+        bubbles: true, cancelable: true, detail: option.index,
+      });
+      if (!select.dispatchEvent(event)) return select.selectedIndex === option.index ? 1 : 0;
+    }
+    select.value = option.value;
+    option.selected = true;
+    select.dispatchEvent(new Event("input", { bubbles: true }));
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    syncDropdownDisplay(select, option);
+    return 1;
+  }
+
   function getMatchingRows(content) {
     return Array.from(content.querySelectorAll(".etest-pair-item"));
   }
@@ -900,8 +927,40 @@
     return Array.from(content.querySelectorAll(".etest-alist-ordering .etest-alist-answer"));
   }
 
+  function hasSingleChoice(content) {
+    return Boolean(content.querySelector?.(
+      ".etest-alist-abcd2:not(.multiChoice) > .etest-alist-answer, .etest-alist-answer[role='radio'], .etest-alist-answer input[type='radio']",
+    ));
+  }
+
   function hasOrderingAnswer(content) {
+    const nativeList = content.querySelector?.(".etest-alist-ordering.etest-play");
+    if (nativeList) return hasClass(nativeList, "etest-ordering-moved");
     return getOrderingRows(content).some((row, index) => Number.parseInt(row.dataset?.ind, 10) !== index);
+  }
+
+  function getGroupingItems(content) {
+    return Array.from(content.querySelectorAll(".etest-agroups .etest-agroup-item"));
+  }
+
+  function getGroupingTargets(content) {
+    return Array.from(content.querySelectorAll(".etest-agroups .etest-agroup")).flatMap((group) => {
+      const label = extractElementText(group.querySelector(".etest-agroup-title"));
+      const list = group.querySelector(".etest-agroup-items");
+      return label && list ? [{ label, list }] : [];
+    });
+  }
+
+  function groupingSteps(content, indexes) {
+    if (!Array.isArray(indexes)) return [];
+    const items = getGroupingItems(content);
+    const groups = getGroupingTargets(content);
+    if (!items.length || items.length !== indexes.length || !indexes.every(index => Number.isInteger(index) && groups[index])) return [];
+    return items.flatMap((item, index) => {
+      const target = groups[indexes[index]].list;
+      if (target.contains(item)) return [];
+      return [() => dispatchMouseDrag(item, target) && target.contains(item) ? 1 : 0];
+    });
   }
 
   function hasMatchingAnswer(content) {
@@ -1031,10 +1090,12 @@
     if (hasInput) return true;
     if (Array.from(content.querySelectorAll("select")).some((select) => selectedOptionLabels(select).length)) return true;
     if (hasOrderingAnswer(content)) return true;
+    if (getGroupingItems(content).some(item => hasClass(item, "isMoved"))) return true;
     return hasMatchingAnswer(content);
   }
 
   function canApplyAiAnswer(content, suggestion) {
+    if (content.querySelector?.(".etest-agroups")) return groupingSteps(content, suggestion.groupIndexes).length > 0;
     const choiceIndexes = suggestion.choiceIndexes || [];
     const fillIns = suggestion.fillIns || [];
     const dropdownIndexes = suggestion.dropdownIndexes || [];
@@ -1046,6 +1107,7 @@
     const matchingRows = getMatchingRows(content);
     const isOrdering = ordering.length === optionRows.length && optionRows.length > 0;
     if (optionRows.length && !choiceIndexes.length && !isOrdering) return false;
+    if (hasSingleChoice(content) && choiceIndexes.length !== 1) return false;
     if (isOrdering && hasOrderingAnswer(content)) return false;
     if (blankControls.length && (fillIns.length !== blankControls.length || !fillIns.every(Boolean))) {
       return false;
@@ -1059,6 +1121,11 @@
   }
 
   function applyAiAnswer(content, suggestion) {
+    if (content.querySelector?.(".etest-agroups")) {
+      const steps = groupingSteps(content, suggestion.groupIndexes);
+      for (const step of steps) if (!step()) return 0;
+      return steps.length;
+    }
     let applied = 0;
     const optionRows = Array.from(content.querySelectorAll(".etest-alist-answer"));
     suggestion.choiceIndexes.forEach((index) => {
@@ -1087,15 +1154,7 @@
     if (dropdowns.length && suggestion.dropdownIndexes.length === dropdowns.length
       && suggestion.dropdownIndexes.every(Number.isInteger)) {
       suggestion.dropdownIndexes.forEach((answerIndex, index) => {
-        const select = dropdowns[index];
-        const option = getDropdownOption(select, answerIndex);
-        if (!option || selectedOptionLabels(select).length) return;
-        select.value = option.value;
-        option.selected = true;
-        select.dispatchEvent(new Event("input", { bubbles: true }));
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-        syncDropdownDisplay(select, option);
-        applied += 1;
+        applied += applyDropdownOption(dropdowns[index], answerIndex);
       });
     }
     applied += applyAiMatches(content, suggestion.matches || []);
@@ -1103,6 +1162,7 @@
   }
 
   function sequentialAiSteps(content, suggestion) {
+    if (content.querySelector(".etest-agroups")) return groupingSteps(content, suggestion.groupIndexes);
     const steps = [];
     for (const index of suggestion.choiceIndexes || []) steps.push(() => applyAiAnswer(content, {
       choiceIndexes: [index], fillIns: [], dropdownIndexes: [], matches: [], ordering: [],
@@ -1112,7 +1172,8 @@
       const intended = suggestion.ordering.map(index => orderingRows[index]);
       for (const [index, source] of intended.entries()) steps.push(() => {
         const target = getOrderingRows(content)[index];
-        return target === source ? 0 : dispatchMouseDrag(source, target, { before: true }) ? 1 : 0;
+        if (target === source || !dispatchMouseDrag(source, target, { before: true })) return 0;
+        return getOrderingRows(content)[index] === source ? 1 : 0;
       });
     }
     const blanks = getBlankControls(content);
@@ -1126,16 +1187,7 @@
     }
     const dropdowns = Array.from(content.querySelectorAll("select"));
     if (suggestion.dropdownIndexes?.length === dropdowns.length) {
-      dropdowns.forEach((select, index) => steps.push(() => {
-        const option = getDropdownOption(select, suggestion.dropdownIndexes[index]);
-        if (!option || selectedOptionLabels(select).length) return 0;
-        select.value = option.value;
-        option.selected = true;
-        select.dispatchEvent(new Event("input", { bubbles: true }));
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-        syncDropdownDisplay(select, option);
-        return 1;
-      }));
+      dropdowns.forEach((select, index) => steps.push(() => applyDropdownOption(select, suggestion.dropdownIndexes[index])));
     }
     if (suggestion.matches?.length) {
       const rows = getMatchingRows(content);
@@ -1194,6 +1246,7 @@
         return;
       }
       const suggestion = response.suggestion;
+      const groupInteraction = request.type === "grouping" ? JSON.parse(request.interactions) : null;
       if (!questionHasAnswer(content) && canApplyAiAnswer(content, suggestion)) {
         if (request.status) request.status.textContent = getMessage("eeAiFillWaiting", "Waiting to fill · Esc cancels");
         if (aiFillDelaySeconds && !await waitAiFill(request, aiFillDelaySeconds * 1000)) return;
@@ -1204,7 +1257,14 @@
           if (request.queue && !await waitForQueueQuestion(content, request.queue)) return;
           if (!currentAiRequest(content, request)) { request.outcome = "cancelled"; logAiActivity("cancelled", request.queue ? "automatic" : "helper"); return; }
           request.applying = true;
-          try { applied += step(); } finally { request.applying = false; }
+          try {
+            const count = step();
+            if (!count && request.type === "grouping") {
+              applied = 0;
+              break;
+            }
+            applied += count;
+          } finally { request.applying = false; }
           // Only our own just-applied answer becomes the new expected state.
           const model = buildQuestionModel(content);
           Object.assign(request, { identity: model.identity, body: model.plainBody,
@@ -1213,7 +1273,7 @@
         if (applied && questionHasAnswer(content)) { request.outcome = "applied"; logAiActivity("applied", request.queue ? "automatic" : "helper"); return; }
       }
       logAiActivity("not_applied", request.queue ? "automatic" : "helper");
-      if (!request.queue && aiVisualFallbackEnabled) applyAiSuggestion(content, suggestion, { showOrderingHint: hadOrderingAnswer });
+      if (!request.queue && aiVisualFallbackEnabled) applyAiSuggestion(content, suggestion, { showOrderingHint: hadOrderingAnswer, groupInteraction });
     } catch (error) { request.outcome = "error"; throw error; }
     finally { finishAiRequest(content, request); }
   }
@@ -1249,7 +1309,7 @@
     content.appendChild(details);
   }
 
-  function applyAiSuggestion(content, suggestion, { showOrderingHint = true } = {}) {
+  function applyAiSuggestion(content, suggestion, { showOrderingHint = true, groupInteraction = null } = {}) {
     clearAiSuggestion(content);
     let visualCueCount = 0;
     const optionRows = Array.from(content.querySelectorAll(".etest-alist-answer"));
@@ -1295,6 +1355,13 @@
     if (suggestion.matches.length) {
       const pairs = suggestion.matches.map((match) => `${match.left + 1} → ${match.right + 1}`).join(", ");
       appendAiNote(content, pairs);
+      visualCueCount += 1;
+    }
+
+    if (suggestion.groupIndexes?.length) {
+      const { options, groups } = groupInteraction || getQuestionInteractionData(content, "grouping");
+      const labels = suggestion.groupIndexes.map((group, item) => `${options[item]} → ${groups[group]}`);
+      appendAiNote(content, labels.join(" · "));
       visualCueCount += 1;
     }
 
@@ -1391,6 +1458,8 @@
     if (!options.queue && aiQueue) cancelAiRequests();
     if (!(options.queue ? aiAutoFillEnabled : aiHelperEnabled) || !isEtestPage() || !content || content.dataset.eeAiRequestPending === "true") return Promise.resolve("skipped");
     refreshTestScope();
+    const images = content.querySelectorAll(".ImageETestWidget img, .etest-answer-inner img, .etest-agroup-item img");
+    if (Array.from(images).some(image => !String(image.alt || "").trim())) return Promise.resolve("skipped");
     const model = buildQuestionModel(content);
     const hadOrderingAnswer = hasOrderingAnswer(content);
     if (!model.plainBody) return Promise.resolve("skipped");

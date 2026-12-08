@@ -99,7 +99,11 @@ jobs:
 
   chrome-store:
     needs: validate
+    if: ${{ vars.CWS_PUBLISHER_ID != '' }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: chrome-store-publish
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -113,13 +117,10 @@ jobs:
           path: web-ext-artifacts
       - name: Publish verified package to Chrome Web Store
         env:
+          PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
           CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
         run: |
-          if [ -z "$EXTENSION_ID" ] || [ -z "$CLIENT_ID" ] || [ -z "$CLIENT_SECRET" ] || [ -z "$REFRESH_TOKEN" ]; then
-            echo "Chrome Web Store credentials are incomplete; nothing was uploaded." >&2
-            exit 1
-          fi
-          PATH="$PWD/node_modules/.bin:$PATH" node scripts-dev/upload-chrome.js
+          node scripts-dev/upload-chrome.js

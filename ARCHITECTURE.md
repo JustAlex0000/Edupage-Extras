@@ -166,6 +166,9 @@ the sender origin, requested dates, class identity, and normalized lessons befor
 caching. Removal/changes clear the cache and invalidate in-flight cache writes.
 No live comparison data is persisted. Firefox loads this background module after
 the shared model and main background script; Chromium imports it in its worker.
+After a refresh failure, the open view can show its last successful data for
+the same school, class, and week with a visible stale notice and shared gaps
+hidden. Switching profiles or disabling comparison clears this fallback.
 
 The timetable reader selects EduPage's native My timetable/Classes controls,
 supports text and compact icon navigation, AM/PM and 24-hour period headers,
@@ -231,7 +234,8 @@ EduPage tabs using `scripting`. The libraries preserve their live state on repea
 attachment; this never reloads a test or invokes an AI provider automatically.
 
 Grades sorting/filtering works on the real subject table and moves a subject
-with its following category rows. Place the toolbar after the table. Inserting
+with its following category rows. Average sorting groups numeric marks before
+percentages and orders each scale independently. Place the toolbar after the table. Inserting
 it above the table shifts the sticky column labels away from their background.
 EduPage controls the position of its floating header and its background. On
 `/znamky/`, the toolbar is fixed to the bottom of the viewport and its anchor
@@ -270,6 +274,12 @@ have a twenty-five-second deadline to remain below Chromium's fetch lifetime.
 The eTest serializer creates a small structured question model rather than
 storing page text. It keeps snapshots in memory for the current player only;
 they are cleared when the player or route changes.
+Category questions carry an ordered item list and an ordered category list.
+Every item needs one valid category index before any move is attempted. Moves
+use the page's connected sortables. For EduPage Selectmenu fields, the page
+bridge calls the widget's normal selection path to trigger its change callback.
+Questions with an image and no alternative text are skipped before calling the
+text-only provider. Image URLs and image data are excluded from AI messages.
 
 Test Question Helper is experimental and WIP. It is disabled by default and
 sends data only after the student presses its question action. Credentials stay
@@ -296,11 +306,13 @@ requests use the existing EduPage session. Grade/table/calendar exports are
 created locally; users choose whether to save or share them. Saved tests,
 comparison data, reference text and the AI log are excluded from diagnostic
 reports. Reports are generated on request, and unredacted reports can contain
-personal page details.
+personal page details. Attendance debugging reports whether data loaded without
+embedding the raw attendance debug payload in the page or report. Grades JSON
+exports omit the page URL.
 
 Usage analytics send a fixed extension pageview and selected Stay Active events
-to `https://analytics.kryptosss.xyz/api/send`. They are enabled by default in
-Chrome unless disabled in Privacy settings; Firefox additionally requires its
+to `https://analytics.kryptosss.xyz/api/send` only when enabled in Privacy
+settings. Firefox additionally requires its
 technical/interaction data permission. The payload has a fixed hostname/path and
 no school URLs, account details or school-page content. Requests omit cookies
 and referrers, but the receiving server gets connection metadata such as IP
@@ -379,9 +391,11 @@ when `#fitheight` is absent. The comparison is visible by default. Scoped classe
 hide only the native grid, collapse canvas minimum height, and restore the original
 view on switch, disable or cleanup. No native timetable node is replaced.
 
-New provider presets keep saved model IDs. GPT-6 requests omit temperature;
-reasoning Off maps to none only on models that support it and otherwise low.
-Gemini 4 and 3.8 use LOW rather than unsupported MINIMAL for Off.
+Cloud presets in Settings preserve previously saved IDs as custom selections
+when removed from the list. The first preset is used for a new configuration.
+Ollama and LM Studio use the installed model's ID. GPT-6 requests omit
+temperature. For reasoning Off, GPT-6.2 uses `low`; Gemini 4 and 3.8 use
+`LOW`, while Gemini 3.5 Flash-Lite and 3.6 Flash support `MINIMAL`.
 
 Weekly comparison presentation reads native subject-cell colours at render time
 by matching the existing text/background layers. They remain presentation-only

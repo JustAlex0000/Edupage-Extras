@@ -81,4 +81,22 @@
     const applied = applyMatches(String(request?.id || ""), request?.matches, request?.step);
     port.dataset.response = JSON.stringify({ id: request?.id, applied });
   });
+
+  document.addEventListener("ee-etest-ai-select-option", (event) => {
+    const select = event.target;
+    const index = event.detail;
+    if (!(select instanceof HTMLSelectElement) || select.disabled
+      || !select.matches(".etest-question-content select.etest-answer-input-field-select")
+      || !Number.isInteger(index) || index < 0 || index >= select.options.length) return;
+    const jq = window.jQuery || window.$;
+    if (typeof jq !== "function") return;
+    const widget = jq(select).data("ui-selectmenu");
+    if (typeof widget?._select !== "function" || typeof widget.refresh !== "function") return;
+    // Use Selectmenu's normal selection path so its change callback fires.
+    widget.refresh();
+    const item = widget.items?.[index];
+    if (!item || item.disabled || item.hidden) return;
+    event.preventDefault();
+    widget._select(item, jq.Event("menuselect", { target: select }));
+  }, true);
 })();

@@ -288,17 +288,109 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     });
 
     await t.test("dropdowns fill separately with the existing answer indexes", async () => {
-      const select = '<select><option value="">-- choose --</option><option value="a">A</option><option value="b">B</option></select>';
+      const select = '<select><option value="">-- choose --</option><option value="a">A</option><option value="a-2">A</option><option value="b">B</option></select>';
       const page = await fixture(browser, "elearning/synthetic", `<div class="etest-player"><div class="etest-question-content"><p>Two practice dropdowns</p>${select}${select}<div class="etest-question-playactions"></div></div></div>`, { eeAiQuestionHelperEnabled: true, eeAiSequentialFillEnabled: true });
       try {
+        await page.evaluate(() => {
+          const first = document.querySelector("select");
+          first.classList.add("etest-answer-input-field-select");
+          window.selectMenuChanges = 0;
+          const widget = {
+            refresh() { this.items = Array.from(first.options, option => ({ index: option.index })); },
+            _select(item) { first.selectedIndex = item.index; selectMenuChanges++; },
+          };
+          window.jQuery = node => ({ data: key => node === first && key === "ui-selectmenu" ? widget : null });
+          jQuery.Event = (_type, init) => init;
+        });
         await page.addScriptTag({ content: source("scripts/lib/ee-common.js") });
+        await page.addScriptTag({ content: source("scripts/etest-answer-bridge.js") });
         await page.addScriptTag({ content: source("scripts/etest-enhancer.js") });
         await page.locator(".ee-etest-ai-btn").click();
+        assert.deepEqual(await page.evaluate(() => aiQuestions[0].interactionData.dropdowns), [["A", "B"], ["A", "B"]]);
         await page.evaluate(() => aiCallbacks[0]({ ok: true, suggestion: { choiceIndexes: [], fillIns: [], dropdownIndexes: [1, 0], matches: [], ordering: [] } }));
         await page.waitForFunction(() => document.querySelector("select").value === "b");
         assert.equal(await page.locator("select").nth(1).inputValue(), "");
         await page.waitForFunction(() => document.querySelectorAll("select")[1].value === "a");
         assert.equal(await page.evaluate(() => aiQuestions.length), 1);
+        assert.equal(await page.evaluate(() => selectMenuChanges), 1);
+      } finally { await page.close(); }
+    });
+
+    await t.test("native single-choice rows reject multiple choices and recognize a recorded answer", async () => {
+      const choice = label => `<div class="etest-alist-answer" role="checkbox" aria-checked="false">${label}</div>`;
+      const page = await fixture(browser, "elearning/synthetic", `<div class="etest-player"><div class="etest-question-content"><p>Pick one</p><div class="etest-alist-abcd2">${choice("A")}${choice("B")}</div><div class="etest-question-playactions"></div></div></div>`, { eeAiQuestionHelperEnabled: true });
+      try {
+        await page.evaluate(() => {
+          window.choiceClicks = 0;
+          document.querySelectorAll("[role=checkbox]").forEach(row => row.addEventListener("click", () => {
+            choiceClicks++;
+            row.classList.add("etest-answered");
+          }));
+        });
+        await page.addScriptTag({ content: source("scripts/lib/ee-common.js") });
+        await page.addScriptTag({ content: source("scripts/etest-enhancer.js") });
+        const button = page.locator(".ee-etest-ai-btn");
+        const answer = async (index, choiceIndexes) => {
+          await button.click();
+          await page.evaluate(({ index, choiceIndexes }) => aiCallbacks[index]({ ok: true, suggestion: {
+            choiceIndexes, fillIns: [], dropdownIndexes: [], matches: [], ordering: [],
+          } }), { index, choiceIndexes });
+          await button.waitFor();
+          await page.waitForFunction(() => !document.querySelector(".ee-etest-ai-btn").disabled);
+        };
+        await answer(0, [0, 1]);
+        assert.equal(await page.evaluate(() => aiQuestions[0].interactionData.choiceLimit), 1);
+        assert.equal(await page.evaluate(() => choiceClicks), 0);
+        await answer(1, [1]);
+        assert.equal(await page.locator(".etest-answered").count(), 1);
+        await answer(2, [0]);
+        assert.equal(await page.evaluate(() => choiceClicks), 1);
+      } finally { await page.close(); }
+    });
+
+    await t.test("category cards send item labels and move each item to its assigned group", async () => {
+      const item = name => `<li class="etest-agroup-item ui-sortable-handle" style="height:25px">${name}</li>`;
+      const group = (name, items) => `<div class="etest-agroup"><div class="etest-agroup-title">${name}</div>
+        <ul class="etest-agroup-items etest-play ui-sortable" style="min-height:90px;width:180px">${items}</ul></div>`;
+      const page = await fixture(browser, "elearning/synthetic", `<div class="etest-player"><div class="etest-question-content">
+        <p>Sort the practice items</p><div class="etest-agroups">${group("Warm", item("Blue") + item("Green"))}${group("Cool", item("Red"))}</div>
+        <div class="etest-question-playactions"></div></div></div>`, { eeAiQuestionHelperEnabled: true, eeAiSequentialFillEnabled: true, eeAiFillStepSeconds: 0.1 });
+      try {
+        await page.evaluate(() => {
+          let moving;
+          document.addEventListener("mousedown", event => { moving = event.target.closest(".etest-agroup-item"); });
+          document.addEventListener("mouseup", event => {
+            const list = event.target.closest(".etest-agroup-items");
+            if (!moving || !list) return;
+            list.append(moving);
+            moving.classList.add("isMoved");
+            moving = null;
+          });
+        });
+        await page.addScriptTag({ content: source("scripts/lib/ee-common.js") });
+        await page.addScriptTag({ content: source("scripts/etest-enhancer.js") });
+        await page.locator(".ee-etest-ai-btn").click();
+        assert.deepEqual(await page.evaluate(() => ({ type: aiQuestions[0].type, ...aiQuestions[0].interactionData })),
+          { type: "grouping", groups: ["Warm", "Cool"], options: ["Blue", "Green", "Red"] });
+        await page.evaluate(() => aiCallbacks[0]({ ok: true, suggestion: { groupIndexes: [1, 1, 0] } }));
+        await page.waitForFunction(() => document.querySelectorAll(".isMoved").length === 3);
+        const lists = page.locator(".etest-agroup-items");
+        assert.deepEqual(await lists.nth(0).locator("li").allTextContents(), ["Red"]);
+        assert.deepEqual(await lists.nth(1).locator("li").allTextContents(), ["Blue", "Green"]);
+      } finally { await page.close(); }
+    });
+
+    await t.test("image-only clues are skipped silently without requesting a text-only answer", async () => {
+      const page = await fixture(browser, "elearning/synthetic", `<div class="etest-player"><div class="etest-question-content">
+        <p>Use the diagram</p><div class="ImageETestWidget"><img alt=""></div><input type="text">
+        <div class="etest-question-playactions"></div></div></div>`, { eeAiQuestionHelperEnabled: true });
+      try {
+        await page.addScriptTag({ content: source("scripts/lib/ee-common.js") });
+        await page.addScriptTag({ content: source("scripts/etest-enhancer.js") });
+        await page.locator(".ee-etest-ai-btn").click();
+        assert.equal(await page.locator(".ee-etest-ai-note").count(), 0);
+        assert.equal(await page.locator("input").inputValue(), "");
+        assert.equal(await page.evaluate(() => aiQuestions.length), 0);
       } finally { await page.close(); }
     });
 

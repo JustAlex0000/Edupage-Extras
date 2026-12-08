@@ -105,4 +105,19 @@ for (const passwordStep of [false, true]) {
     login.flushSubmit();
     assert.equal(login.clicks, 1);
   });
+
+  test(`${step} auto-login waits for a value even if the field looks autofilled`, () => {
+    const login = loadLogin({ passwordStep });
+    const field = passwordStep ? login.password : login.username;
+    login.window.getComputedStyle = () => ({ backgroundColor: "rgb(232, 240, 254)" });
+    field.value = "";
+    login.tick();
+    login.flushSubmit();
+    assert.equal(login.clicks, 0);
+
+    field.value = "autofilled later";
+    login.tick();
+    login.flushSubmit();
+    assert.equal(login.clicks, 1);
+  });
 }
