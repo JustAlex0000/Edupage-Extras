@@ -717,7 +717,7 @@ chrome.storage.local.get(
 		halfyearStartInput.value = normalizeDateInput(result[HALFYEAR_START_KEY]);
 		halfyearEndInput.value = normalizeDateInput(result[HALFYEAR_END_KEY]);
 		updateReminderToggle.checked = result[UPDATE_REMINDER_ENABLED_KEY] !== false;
-		analyticsPreference = result[ANALYTICS_ENABLED_KEY] === true;
+		analyticsPreference = readAnalyticsPreference(result[ANALYTICS_ENABLED_KEY]);
 		analyticsSettingsLoaded = true;
 		renderAnalyticsToggle();
 		syncCustomThemeInputs(customTheme);
@@ -935,6 +935,10 @@ clearCachedSchoolDataButton?.addEventListener("click", () => {
 updateReminderToggle.addEventListener("change", () => {
 	chrome.storage.local.set({ [UPDATE_REMINDER_ENABLED_KEY]: updateReminderToggle.checked });
 });
+
+function readAnalyticsPreference(value) {
+	return value === true || (!window.eeI18n?.isFirefox && value === undefined);
+}
 
 function renderAnalyticsToggle() {
 	analyticsToggle.checked = analyticsPreference && analyticsPermissionGranted;
@@ -1823,7 +1827,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 		renderUpdateStatus(changes[UPDATE_STATUS_KEY].newValue);
 	}
 	if (changes[ANALYTICS_ENABLED_KEY]) {
-		analyticsPreference = changes[ANALYTICS_ENABLED_KEY].newValue === true;
+		analyticsPreference = readAnalyticsPreference(changes[ANALYTICS_ENABLED_KEY].newValue);
 		renderAnalyticsToggle();
 	}
 });

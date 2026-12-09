@@ -102,12 +102,11 @@ school-specific defaults off.
 5. `git push origin main vX.Y.Z` — push only the intended version tag. It triggers
    `.github/workflows/release.yml`: validate the tag/version/changelog, run unit
    and Chrome/Firefox browser tests, lint, and build/verify both packages.
-   After validation, separate jobs create the GitHub Release and submit the
-   verified Chrome package to the Chrome Web Store. Neither publishing job
-   depends on the other. GitHub Releases contain the Chrome ZIP and automatic
-   source downloads; they do not require a signed Firefox XPI.
-6. Check both publishing jobs (`gh run watch`). A GitHub Release does not mean
-   the Chrome submission succeeded or that Google's review is complete.
+   After validation, the workflow creates the GitHub Release with the Chrome
+   ZIP and source downloads.
+6. Check the release workflow (`gh run watch`). To submit the Chrome package
+   for store review, run the workflow manually against the same tag with the
+   `publish_chrome` input enabled.
 
 The Chrome publishing job uses the Chrome Web Store V2 API. Set the GitHub
 Actions variable `CWS_PUBLISHER_ID` to the ID in the Chrome Developer Dashboard

@@ -341,7 +341,7 @@
   "groupPrivacy": { "message": "Privacy" },
   "privacyPolicyLink": { "message": "Privacy policy" },
   "analyticsTitle": { "message": "Usage analytics" },
-  "analyticsDesc": { "message": "When enabled, usage analytics send data to the Umami server at analytics.kryptosss.xyz: pageviews when EduPage pages load, and events when Stay Active Mode is enabled, disabled, or its test page is opened. No EduPage page data is sent. The server receives your IP address and browser user agent. Firefox may also require browser permission." },
+  "analyticsDesc": { "message": "When enabled, usage analytics send data to the Umami server at analytics.kryptosss.xyz: pageviews when EduPage pages load, and events when Stay Active Mode is enabled, disabled, or its test page is opened. No EduPage page data is sent. The server receives your IP address and browser user agent. Analytics are on by default in Chrome. Firefox requires browser permission." },
   "analyticsPermissionDenied": { "message": "Firefox permission was not granted. Usage analytics is off." },
   "analyticsPermissionUnavailable": { "message": "Could not check Firefox permission. Usage analytics is unavailable." },
   "toggleAnalytics": { "message": "Toggle usage analytics" },

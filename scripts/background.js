@@ -167,7 +167,8 @@ async function sendAnalytics(name, origin = UMAMI_ORIGIN, websiteId = UMAMI_WEBS
     }
     const enabled = await new Promise((resolve) => {
       chrome.storage.local.get([ANALYTICS_ENABLED_KEY], (values) => {
-        resolve(!chrome.runtime.lastError && values?.[ANALYTICS_ENABLED_KEY] === true);
+        const preference = values?.[ANALYTICS_ENABLED_KEY];
+        resolve(Boolean(values && !chrome.runtime.lastError) && (preference === true || (!IS_FIREFOX && preference === undefined)));
       });
     });
     if (!enabled) return false;

@@ -311,9 +311,9 @@ embedding the raw attendance debug payload in the page or report. Grades JSON
 exports omit the page URL.
 
 Usage analytics send a fixed extension pageview and selected Stay Active events
-to `https://analytics.kryptosss.xyz/api/send` only when enabled in Privacy
-settings. Firefox additionally requires its
-technical/interaction data permission. The payload has a fixed hostname/path and
+to `https://analytics.kryptosss.xyz/api/send`. Chromium defaults to sending
+unless the user turns it off in Privacy settings. Firefox requires an explicit
+opt-in and its technical/interaction data permission. The payload has a fixed hostname/path and
 no school URLs, account details or school-page content. Requests omit cookies
 and referrers, but the receiving server gets connection metadata such as IP
 address and browser user agent. Server ownership, retention and deletion

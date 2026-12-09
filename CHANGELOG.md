@@ -4,6 +4,13 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## 1.1.9 — 2026-12-09
+
+- Restore opt-out usage analytics in Chromium. Saved preferences are preserved,
+  and Firefox still requires an opt-in and its browser data permission.
+- Publish GitHub releases on tag push. Chrome Web Store review submissions
+  require an explicit workflow selection.
+
 ## 1.1.8 — 2026-12-08
 
 - Sort numeric marks and percentage averages separately in Grades.

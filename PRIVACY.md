@@ -1,6 +1,6 @@
 # Edupage Extras Privacy Policy
 
-Last updated November 25, 2026.
+Last updated December 9, 2026.
 
 ## Usage analytics
 
@@ -14,9 +14,10 @@ The server receives the request IP address and browser user agent. Analytics
 requests omit cookies, credentials, referrers, actual EduPage URLs, school
 names, page content, and account details.
 
-Analytics are off by default. You can enable or disable them in **Settings →
-Privacy → Usage analytics**. Firefox also requires the optional **Technical
-and interaction data** permission before sending analytics.
+Analytics are on by default in Chromium browsers if you haven't set a preference.
+You can turn them off in **Settings → Privacy → Usage analytics**. Version 1.1.8
+is opt-in. Firefox requires you to enable analytics and grant the optional
+**Technical and interaction data** permission before sending events.
 
 ## Data processed in your browser
 

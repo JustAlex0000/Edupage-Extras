@@ -975,15 +975,15 @@ test("analytics sends only a synthetic pageview with credentials and referrer om
   });
 });
 
-test("analytics defaults off and requires an explicit opt-in", async () => {
+test("Chromium analytics defaults on while a saved opt-out prevents requests", async () => {
   let requests = 0;
-  for (const settings of [{}, { eeAnalyticsEnabled: false }]) {
+  for (const [settings, expected] of [[{}, true], [{ eeAnalyticsEnabled: false }, false]]) {
     const { sendAnalyticsPageview } = loadBackgroundInternals(settings, {
       fetch: async () => { requests++; return { ok: true }; },
     });
-    assert.equal(await sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
+    assert.equal(await sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), expected);
   }
-  assert.equal(requests, 0);
+  assert.equal(requests, 1);
 });
 
 test("Firefox requires the browser's technical and interaction data permission", async () => {
@@ -995,6 +995,7 @@ test("Firefox requires the browser's technical and interaction data permission",
   };
   assert.equal(await loadBackgroundInternals({ eeAnalyticsEnabled: true }, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
   overrides.browser.permissions.getAll = async () => ({ data_collection: ["technicalAndInteraction"] });
+  assert.equal(await loadBackgroundInternals({}, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), false);
   assert.equal(await loadBackgroundInternals({ eeAnalyticsEnabled: true }, overrides).sendAnalyticsPageview(analyticsOrigin, analyticsWebsiteId), true);
   assert.equal(requests, 1);
   overrides.browser.permissions.getAll = async () => { throw new Error("unavailable"); };

@@ -341,7 +341,7 @@
   "groupPrivacy": { "message": "Súkromie" },
   "privacyPolicyLink": { "message": "Zásady ochrany súkromia" },
   "analyticsTitle": { "message": "Analytika používania" },
-  "analyticsDesc": { "message": "Po zapnutí posiela analytika používania na server Umami analytics.kryptosss.xyz zobrazenia pri načítaní stránok EduPage a udalosti pri zapnutí alebo vypnutí režimu Stay Active a otvorení jeho testovacej stránky. Údaje zo stránok EduPage sa neodosielajú. Server dostane vašu IP adresu a informácie o prehliadači (user agent). Firefox môže vyžadovať aj povolenie prehliadača." },
+  "analyticsDesc": { "message": "Po zapnutí posiela analytika používania na server Umami analytics.kryptosss.xyz zobrazenia pri načítaní stránok EduPage a udalosti pri zapnutí alebo vypnutí režimu Stay Active a otvorení jeho testovacej stránky. Údaje zo stránok EduPage sa neodosielajú. Server dostane vašu IP adresu a informácie o prehliadači (user agent). V Chrome je analytika predvolene zapnutá. Firefox vyžaduje povolenie prehliadača." },
   "analyticsPermissionDenied": { "message": "Povolenie Firefoxu nebolo udelené. Analytika používania je vypnutá." },
   "analyticsPermissionUnavailable": { "message": "Povolenie Firefoxu sa nepodarilo overiť. Analytika používania nie je dostupná." },
   "toggleAnalytics": { "message": "Zapnúť alebo vypnúť analytiku používania" },
