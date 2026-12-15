@@ -99,13 +99,18 @@
       const tbody = table.querySelector("tbody");
       if (!tbody) return;
 
-      const totalsByScale = new Map();
+      let totalPercent = 0;
+      let subjectCount = 0;
       for (const { avg, scale = "grade" } of averages) {
-        if (!totalsByScale.has(scale)) totalsByScale.set(scale, { sum: 0, count: 0 });
-        const total = totalsByScale.get(scale);
-        total.sum += avg;
-        total.count += 1;
+        // EduPage's mixed-grading scale awards 25 percentage points per grade step.
+        const percent = scale === "percent" ? avg : (5 - avg) * 25;
+        if (!Number.isFinite(percent) || percent < 0 || (scale !== "percent" && percent > 100)) continue;
+        totalPercent += percent;
+        subjectCount += 1;
       }
+      if (!subjectCount) return;
+      const overallPercent = totalPercent / subjectCount;
+      const overallGrade = Math.max(1, 5 - overallPercent / 25);
 
       const colCount = tableColumnCount(table);
 
@@ -123,7 +128,7 @@
 
       const meta = document.createElement("span");
       meta.className = "ee-overall-meta";
-      meta.textContent = GE.t("gradesSubjectsCount", [String(averages.length)]);
+      meta.textContent = GE.t("gradesSubjectsCount", [String(subjectCount)]);
 
       labelCell.appendChild(label);
       labelCell.appendChild(meta);
@@ -140,21 +145,17 @@
       }
 
       const avgCell = document.createElement("td");
-      avgCell.className = "ee-overall-value-cell";
-      const mixedScales = totalsByScale.size > 1;
-      if (mixedScales) avgCell.classList.add("ee-overall-mixed");
-      for (const scale of ["grade", "percent"]) {
-        const total = totalsByScale.get(scale);
-        if (!total) continue;
-        const average = total.sum / total.count;
+      avgCell.className = "ee-overall-value-cell ee-overall-dual-scale";
+      for (const [scale, average, labelKey] of [
+        ["grade", overallGrade, "gradesNumericAverage"],
+        ["percent", overallPercent, "gradesPercentageAverage"],
+      ]) {
         const display = GE.formatAverageDisplay(average, scale);
-        const badge = GE.createBadgeElement(average, display, { largeValue: true, scale });
-        if (mixedScales) {
-          const label = GE.t(scale === "grade" ? "gradesNumericAverage" : "gradesPercentageAverage");
-          badge.title = `${label} · ${GE.t("gradesSubjectsCount", [String(total.count)])}`;
-          badge.setAttribute("role", "group");
-          badge.setAttribute("aria-label", label);
-        }
+        const badge = GE.createBadgeElement(overallPercent, display, { largeValue: true, scale: "percent" });
+        const label = GE.t(labelKey);
+        badge.title = `${label} · ${GE.t("gradesOverallConversion")}`;
+        badge.setAttribute("role", "group");
+        badge.setAttribute("aria-label", label);
         avgCell.appendChild(badge);
       }
 
@@ -281,7 +282,7 @@
         const vysvedCell = document.createElement("td");
         vysvedCell.className = "ee-overall-value-cell ee-overall-vysvedcenie-cell";
         if (Number.isFinite(vysvedcenie.average)) {
-          const certificateScale = mixedScales ? "grade" : totalsByScale.keys().next().value;
+          const certificateScale = averages.every(({ scale }) => scale === "percent") ? "percent" : "grade";
           vysvedCell.appendChild(GE.createBadgeElement(
             vysvedcenie.average,
             GE.formatAverageDisplay(vysvedcenie.average, certificateScale),

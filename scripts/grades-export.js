@@ -2,7 +2,7 @@
  * grades-export.js
  *
  * .json/.csv/.txt export of the grades table (added in #25), plus the
- * toolbar button row that triggers each download.
+ * toolbar download picker.
  */
 
 (function () {
@@ -179,36 +179,47 @@
     if (previous && exportTables.get(previous) === table) return;
     previous?.remove();
 
-    const actions = document.createElement("div");
+    const actions = document.createElement("details");
     actions.className = "ee-grades-export-actions";
+    const summary = document.createElement("summary");
+    summary.className = "ee-grades-export-btn";
+    summary.textContent = GE.t("gradesExport");
+    const formats = document.createElement("div");
+    formats.className = "ee-grades-export-formats";
+    actions.append(summary, formats);
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "ee-grades-export-btn";
-    button.textContent = GE.t("gradesExportJson");
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      downloadGradesJson(table);
+    actions.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !actions.open) return;
+      actions.open = false;
+      summary.focus();
+      event.stopPropagation();
     });
-
-    actions.appendChild(button);
-
-    [["csv", GE.t("gradesExportCsv")], ["txt", GE.t("gradesExportTxt")]].forEach(([format, label]) => {
+    actions.addEventListener("focusout", (event) => {
+      if (event.relatedTarget && !actions.contains(event.relatedTarget)) actions.open = false;
+    });
+    for (const [format, key] of [["csv", "gradesExportCsv"], ["txt", "gradesExportTxt"], ["json", "gradesExportJson"]]) {
       const exportButton = document.createElement("button");
       exportButton.type = "button";
-      exportButton.className = "ee-grades-export-btn";
-      exportButton.textContent = label;
-      exportButton.addEventListener("click", (event) => {
-        event.preventDefault();
-        downloadGradesFlat(table, format);
+      exportButton.textContent = GE.t(key);
+      exportButton.addEventListener("click", () => {
+        if (format === "json") downloadGradesJson(table);
+        else downloadGradesFlat(table, format);
+        actions.open = false;
+        summary.focus();
       });
-      actions.appendChild(exportButton);
-    });
+      formats.appendChild(exportButton);
+    }
     exportTables.set(actions, table);
     toolbar.appendChild(actions);
   }
 
+  function closeOutside(event) {
+    const actions = document.querySelector(".ee-grades-export-actions[open]");
+    if (actions && !actions.contains(event.target)) actions.open = false;
+  }
+
   GE.gradesExport = {
     ensureCsvExportButton,
+    closeOutside,
   };
 })();

@@ -21,13 +21,17 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     await page.goto("https://weights.edupage.org/znamky/");
     await page.evaluate(() => {
       window.listeners = [];
-      window.chrome = { i18n: { getUILanguage: () => "en" }, storage: {
-        local: { get: (_, cb) => cb({ gradesAttendanceStatsEnabled: false }) },
+      window.chrome = { runtime: {}, i18n: { getUILanguage: () => "en" }, storage: {
+        local: {
+          get: (_, cb) => cb({ gradesAttendanceStatsEnabled: false }),
+          set: (_, cb) => cb?.(),
+        },
         onChanged: { addListener: cb => listeners.push(cb) },
       } };
       window.changeWeights = value => listeners.forEach(cb => cb({ eeGradesWeightsEnabled: { newValue: value } }, "local"));
       window.changeSortFilter = value => listeners.forEach(cb => cb({ eeGradesSortFilterEnabled: { newValue: value } }, "local"));
       window.changeExport = value => listeners.forEach(cb => cb({ eeGradesExportEnabled: { newValue: value } }, "local"));
+      window.changeBadges = value => listeners.forEach(cb => cb({ gradeBadgesEnabled: { newValue: value } }, "local"));
     });
     await page.addScriptTag({ path: path.join(ROOT, "scripts/lib/ee-common.js") });
     await page.evaluate(() => { EE.withLanguageReady = cb => cb(); EE.getMessage = key => key; });
@@ -112,9 +116,21 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     });
     await page.waitForTimeout(350);
     assert.equal(await page.evaluate(() => weightMutations), 0);
+    await page.evaluate(() => changeExport(true));
+    const exportPicker = page.locator(".ee-grades-export-actions");
+    const exportTrigger = exportPicker.locator("summary");
+    await exportTrigger.press("Enter");
+    assert.equal(await exportPicker.locator("button:visible").count(), 3);
+    await exportPicker.locator("button").first().press("Escape");
+    assert.equal(await exportPicker.locator("button:visible").count(), 0);
+    assert.equal(await exportTrigger.evaluate(node => node === document.activeElement), true);
+    await exportTrigger.press("Enter");
+    const download = page.waitForEvent("download");
+    await exportPicker.getByRole("button", { name: "gradesExportCsv" }).click();
+    assert.match((await download).suggestedFilename(), /\.csv$/);
+    assert.equal(await exportPicker.locator("button:visible").count(), 0);
     await page.evaluate(() => {
       const table = document.querySelector("table.znamkyTable");
-      changeExport(true);
       window.originalExport = document.querySelector(".ee-grades-export-actions");
       table.replaceWith(table.cloneNode(true));
     });
@@ -145,6 +161,8 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
       mark.className = "znZnamka";
       mark.textContent = "1";
       originalRow.cells[1].replaceChildren(mark);
+      originalRow.querySelector(".znPriemerCell").textContent = "1.00";
+      changeBadges(true);
       document.getElementById("synthetic-initializer").textContent =
         "$j('#viewer-random').znamkyStudentViewer(" + JSON.stringify({
           kategorie: Array.from({ length: 40 }, (_, index) => ({
@@ -163,7 +181,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     });
     await page.waitForFunction(() => {
       const toolbar = document.querySelector(".ee-grades-toolbar").getBoundingClientRect();
-      const lastRow = document.querySelector("tr.predmetRow:last-child").getBoundingClientRect();
+      const lastRow = Array.from(document.querySelectorAll("tr.predmetRow")).at(-1).getBoundingClientRect();
       return Math.abs(toolbar.bottom - window.innerHeight) < 1 && lastRow.bottom <= toolbar.top;
     });
     const search = page.locator(".ee-grades-search");
@@ -176,6 +194,28 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     await page.locator(".ee-grades-check input").check();
     assert.equal(await page.locator("tr.predmetRow:visible").count(), 1);
     assert.ok(Math.abs((await search.boundingBox()).y - searchTop) < 1);
+
+    const addGrade = page.locator(".ee-vg-btn");
+    await addGrade.press("Enter");
+    const calculator = page.locator(".ee-vg-popover");
+    await calculator.waitFor().catch(error => {
+      t.diagnostic(JSON.stringify({ errors }));
+      throw error;
+    });
+    const gradeInput = calculator.getByLabel("vgGradePlaceholder");
+    assert.equal(await gradeInput.isVisible(), true);
+    assert.equal(await calculator.getByLabel("vgWeightLabel").isVisible(), true);
+    await gradeInput.fill("2");
+    await gradeInput.press("Enter");
+    await calculator.locator(".ee-vg-projection-row").waitFor();
+    await page.waitForFunction(() => document.querySelector(".ee-vg-form input") === document.activeElement)
+      .catch(async error => {
+        t.diagnostic(JSON.stringify({ errors, focus: await page.evaluate(() => document.activeElement?.className) }));
+        throw error;
+      });
+    await gradeInput.press("Escape");
+    assert.equal(await calculator.count(), 0);
+    assert.equal(await addGrade.evaluate(node => node === document.activeElement), true);
 
     await page.locator(".ee-grade-weights summary").click();
     // On a narrow viewport the full list scrolls inside the upward popup.

@@ -91,7 +91,7 @@ runTest("percentage averages keep their actual percentage fill and good-grade co
   assert.equal(gradeColor(average), "#558b2f");
 });
 
-runTest("mixed subject averages render separately alongside attendance totals", () => {
+runTest("one overall average renders on both scales alongside attendance totals", () => {
   const createElement = () => ({
     children: [],
     dataset: {},
@@ -126,8 +126,20 @@ runTest("mixed subject averages render separately alongside attendance totals", 
   });
   assert.equal(tbody.children.length, 1);
   const [, averages, ...attendance] = tbody.children[0].children;
-  assert.deepEqual(averages.children.map((badge) => badge.textContent), ["2.00", "85%"]);
+  assert.deepEqual(averages.children.map((badge) => badge.textContent), ["1.80", "80%"]);
   assert.deepEqual(attendance.map((cell) => cell.children[0].textContent), ["10%", "2/20", "5%", "2/40"]);
+
+  for (const [subject, expected] of [
+    [{ avg: 1, scale: "grade" }, ["1.00", "100%"]],
+    [{ avg: 2, scale: "grade" }, ["2.00", "75%"]],
+    [{ avg: 0, scale: "percent" }, ["5.00", "0%"]],
+    [{ avg: 85, scale: "percent" }, ["1.60", "85%"]],
+    [{ avg: 105, scale: "percent" }, ["1.00", "105%"]],
+  ]) {
+    window.__eeGrades.summary.ensureSummaryRow(table, [subject], "single");
+    const averageCell = tbody.children.at(-1).children[1];
+    assert.deepEqual(averageCell.children.map((badge) => badge.textContent), expected);
+  }
 });
 
 runTest("grades bootstrap detects a table inserted after a client-side route change", () => {

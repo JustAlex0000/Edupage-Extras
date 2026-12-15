@@ -4,6 +4,15 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## 1.1.12 — 2026-12-15
+
+- Show one overall average on Grades as both a numeric grade and a percentage,
+  with each subject counted equally.
+- Group CSV, TXT, and JSON in the Download Grades menu. Label the virtual
+  calculator fields and keep the calculator open while it detects weights.
+- Turn off the Extras sidebar button by default and give it a separate switch
+  in Settings → Cleanup.
+
 ## 1.1.11 — 2026-12-15
 
 - Add direct sidebar shortcuts for Timetable, Substitution, and Attendance,

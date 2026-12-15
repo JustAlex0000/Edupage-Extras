@@ -81,7 +81,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
         const rows = page.locator(".edubarMenulist.level0 > .ee-education-shortcut:has(> a)");
         const extras = page.getByRole("button", { name: "Extras" });
         await rows.first().waitFor();
-        assert.equal(await extras.isVisible(), true);
+        assert.equal(await extras.count(), 0);
         assert.deepEqual(await rows.allTextContents(), ["Timetable", "Substitution", "Attendance"]);
         assert.equal(await rows.first().locator("a").getAttribute("aria-current"), "page");
         const icon = await rows.first().locator(".ebicon").boundingBox();
@@ -91,6 +91,9 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
         assert.equal(await page.locator('[data-module="testme"]').count(), 1);
         assert.equal(await rows.last().evaluate(row => row.nextElementSibling.dataset.module), "vyucovanie");
 
+        await page.evaluate(() => changePreference("eeExtrasSidebarButtonEnabled", true));
+        await extras.waitFor();
+        assert.equal(await rows.count(), 3);
         await page.evaluate(() => document.body.classList.add("edubarSidebarCollapsed"));
         assert.equal(await rows.first().isVisible(), true);
         assert.equal(await extras.isVisible(), true);
@@ -109,14 +112,19 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
         }, native);
         await rows.first().waitFor();
         assert.equal(await rows.count(), 3);
+        await extras.waitFor();
 
         await page.evaluate(() => changePreference("eeEducationShortcutsEnabled", false));
-        await extras.waitFor({ state: "detached" });
+        await rows.first().waitFor({ state: "detached" });
         assert.equal(await rows.count(), 0);
+        assert.equal(await extras.isVisible(), true);
         assert.equal(await page.locator('[data-module="vyucovanie"] a').count(), 5);
+        await page.evaluate(() => changePreference("eeExtrasSidebarButtonEnabled", false));
+        await extras.waitFor({ state: "detached" });
         await page.evaluate(() => changePreference("eeEducationShortcutsEnabled", true));
         await rows.first().waitFor();
         assert.equal(await rows.count(), 3);
+        assert.equal(await extras.count(), 0);
       } finally { await page.close(); }
     });
 

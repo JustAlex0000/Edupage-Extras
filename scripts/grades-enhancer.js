@@ -313,6 +313,7 @@
       anchor.className = "ee-grades-toolbar-anchor";
       const toolbar = document.createElement("div");
       toolbar.className = "ee-grades-toolbar";
+      toolbar.setAttribute("role", "group");
       toolbar.setAttribute("aria-label", t("gradesTableTools"));
       anchor.appendChild(toolbar);
       // Space above the table invalidates EduPage’s cached header position.
@@ -379,23 +380,31 @@
       const style = document.createElement("style");
       style.id = STYLE_ID;
       style.textContent = `
-        .ee-grade-weights { flex: 0 0 auto; font-weight: normal; }
-        .ee-grade-weights > summary { list-style: none; box-sizing: border-box; }
-        .ee-grade-weights > summary::-webkit-details-marker { display: none; }
-        .ee-grade-weights > summary::after { content: "⌄"; margin-left: 8px; }
-        .ee-grade-weights[open] > summary::after { content: "⌃"; }
-        .ee-grade-weights > summary:focus-visible { outline: 2px solid var(--ee-link, Highlight); outline-offset: 2px; }
+        :is(.ee-grade-weights, .ee-grades-export-actions) > summary { list-style: none; box-sizing: border-box; }
+        :is(.ee-grade-weights, .ee-grades-export-actions) > summary::-webkit-details-marker { display: none; }
+        :is(.ee-grade-weights, .ee-grades-export-actions) > summary::after {
+          content: "";
+          width: 6px;
+          height: 6px;
+          border: solid currentColor;
+          border-width: 0 1.5px 1.5px 0;
+          margin-inline-start: 4px;
+          transform: translateY(-2px) rotate(45deg);
+        }
+        :is(.ee-grade-weights, .ee-grades-export-actions)[open] > summary::after {
+          transform: translateY(2px) rotate(225deg);
+        }
         .ee-grade-weights-panel {
-          position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 8px); z-index: 10000;
+          position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 4px); z-index: 10000;
           width: min(360px, 100%, calc(100vw - 40px));
           max-height: min(460px, 65vh, var(--ee-grade-weights-space, 100vh)); overflow: auto;
-          padding: 16px; box-sizing: border-box; border-radius: 10px;
-          border: 1px solid var(--ee-border, ButtonBorder);
+          padding: 12px; box-sizing: border-box; border-radius: 4px;
+          border: 1px solid var(--ee-grades-toolbar-border);
           background: var(--ee-card-bg, Canvas); color: var(--ee-text, CanvasText);
-          box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 15%, transparent);
+          box-shadow: 0 3px 8px color-mix(in srgb, CanvasText 12%, transparent);
           text-align: start; white-space: normal; font-size: 13px;
         }
-        .ee-grade-weights-panel-below { inset-block-start: calc(100% + 8px); inset-block-end: auto; }
+        .ee-grade-weights-panel-below { inset-block-start: calc(100% + 4px); inset-block-end: auto; }
         .ee-grade-weights-panel .ee-grades-select { width: 100%; max-width: none; }
         .ee-grade-weights-panel h4 { margin: 16px 0 4px; color: var(--ee-text-muted, inherit); font-size: 11px; }
         .ee-grade-weights-panel dl { margin: 10px 0 0; }
@@ -537,18 +546,27 @@
           margin-left: auto;
         }
 
-        tr.ee-overall-row .ee-overall-mixed > .ee-avg-badge {
+        tr.ee-overall-row .ee-overall-dual-scale > .ee-avg-badge {
           display: flex;
           width: max-content;
         }
 
-        tr.ee-overall-row .ee-overall-mixed > .ee-avg-badge + .ee-avg-badge {
+        tr.ee-overall-row .ee-overall-dual-scale > .ee-avg-badge + .ee-avg-badge {
           margin-top: 6px;
         }
 
+        tr.ee-overall-row .ee-overall-dual-scale > .ee-avg-badge:first-child .ee-avg-bar-track {
+          display: none;
+        }
+
         .ee-grades-toolbar-anchor {
-          --ee-grades-toolbar-background: #f4f7fa;
-          --ee-grades-toolbar-border: #cfd8e3;
+          --ee-grades-toolbar-background: var(--ee-card-bg, #f3f5f7);
+          --ee-grades-toolbar-border: var(--ee-border, #c8d2dc);
+          --ee-grades-toolbar-text: var(--ee-text, #263238);
+          --ee-grades-toolbar-muted: var(--ee-text-muted, #455a64);
+          --ee-grades-toolbar-control: var(--ee-card-bg-bright, #fff);
+          --ee-grades-toolbar-highlight: var(--ee-card-hover, #e1edf6);
+          --ee-grades-toolbar-accent: var(--ee-link, #205d8b);
         }
 
         .ee-grades-toolbar {
@@ -556,17 +574,16 @@
           display: flex;
           align-items: flex-end;
           flex-wrap: wrap;
-          justify-content: space-between;
-          gap: 12px;
+          gap: 8px;
           margin: 0;
           padding: 8px;
           background: var(--ee-grades-toolbar-background);
           border: 1px solid var(--ee-grades-toolbar-border);
-          border-left: 0;
           border-radius: 0;
           box-sizing: border-box;
-          color: #263238;
-          font-size: 12px;
+          color: var(--ee-grades-toolbar-text);
+          font: inherit;
+          font-size: 13px;
         }
 
         table.znamkyTable:has(+ .ee-grades-toolbar-pinned) {
@@ -589,26 +606,56 @@
 
         .ee-grades-toolbar-pinned .ee-grade-weights-panel {
           inset-block-start: auto;
-          inset-block-end: calc(100% + 8px);
+          inset-block-end: calc(100% + 4px);
           max-height: min(460px, 65vh, calc(100dvh - var(--ee-grades-toolbar-height) - 16px));
         }
 
-        .ee-grades-sort-filter,
-        .ee-grades-export-actions {
+        .ee-grades-sort-filter {
           display: flex;
           align-items: flex-end;
           flex-wrap: wrap;
           gap: 8px;
+          flex: 1 1 520px;
         }
 
-        .ee-grades-sort-filter {
-          flex: 1 1 620px;
+        .ee-grades-export-formats {
+          position: absolute;
+          inset-block-start: calc(100% + 4px);
+          inset-inline-end: 0;
+          z-index: 10000;
+          box-sizing: border-box;
+          width: min(185px, 100%);
+          max-height: calc(100dvh - var(--ee-grades-toolbar-height, 0px) - 12px);
+          overflow: auto;
+          padding: 4px;
+          background: var(--ee-grades-toolbar-control);
+          border: 1px solid var(--ee-grades-toolbar-border);
+          border-radius: 4px;
         }
 
-        .ee-grades-export-actions {
-          flex: 0 1 auto;
-          justify-content: flex-end;
-          margin-left: auto;
+        .ee-grades-toolbar-pinned .ee-grades-export-formats {
+          inset-block: auto calc(100% + 4px);
+        }
+
+        .ee-grades-export-formats button,
+        html.ee-dark .ee-grades-toolbar .ee-grades-export-formats button {
+          display: block;
+          width: 100%;
+          min-height: 44px;
+          padding: 6px 10px;
+          border: 0;
+          border-radius: 2px;
+          background: var(--ee-grades-toolbar-control) !important;
+          color: var(--ee-grades-toolbar-text) !important;
+          cursor: pointer;
+          font: inherit;
+          text-align: start;
+        }
+
+        .ee-grades-export-formats button:hover,
+        .ee-grades-export-formats button:focus-visible,
+        html.ee-dark .ee-grades-toolbar .ee-grades-export-formats button:is(:hover, :focus-visible) {
+          background: var(--ee-grades-toolbar-highlight) !important;
         }
 
         .ee-grades-control {
@@ -619,9 +666,9 @@
         }
 
         .ee-grades-control-label {
-          color: #455a64;
-          font-size: 11px;
-          font-weight: bold;
+          color: var(--ee-grades-toolbar-muted);
+          font-size: 12px;
+          font-weight: 600;
           line-height: 1.2;
         }
 
@@ -664,12 +711,12 @@
           width: 18px;
           height: 18px;
           margin: 0;
-          accent-color: #1565c0;
+          accent-color: var(--ee-grades-toolbar-accent);
         }
 
         .ee-grades-filter-status {
           align-self: center;
-          color: #546e7a;
+          color: var(--ee-grades-toolbar-muted);
           font-variant-numeric: tabular-nums;
           white-space: nowrap;
         }
@@ -677,8 +724,9 @@
         .ee-grades-search:focus-visible,
         .ee-grades-select:focus-visible,
         .ee-grades-check input:focus-visible,
-        .ee-grades-export-btn:focus-visible {
-          outline: 2px solid #1565c0;
+        .ee-grades-export-btn:focus-visible,
+        .ee-grades-export-formats button:focus-visible {
+          outline: 2px solid var(--ee-grades-toolbar-accent);
           outline-offset: 2px;
         }
 
@@ -692,49 +740,20 @@
           gap: 5px;
           min-height: 44px;
           padding: 8px 12px;
-          background: #e8f0fe;
-          border: 1.5px solid #3e83b8;
-          border-radius: 6px;
-          color: #1565c0;
-          font-size: 12px;
-          font-weight: bold;
+          background: var(--ee-grades-toolbar-control);
+          border: 1px solid var(--ee-grades-toolbar-border);
+          border-radius: 4px;
+          color: var(--ee-grades-toolbar-text);
+          font: inherit;
+          font-weight: 600;
           cursor: pointer;
-          transition: background 0.15s, color 0.15s, box-shadow 0.15s;
         }
 
-        .ee-grades-export-btn:active {
-          transform: scale(0.97);
-        }
-
-        .ee-grades-export-btn:hover {
-          background: #3e83b8;
-          color: #fff;
-          box-shadow: 0 1px 5px rgba(62, 131, 184, 0.45);
-        }
-
-        html.ee-dark .ee-grades-export-btn {
-          background: rgba(62, 131, 184, 0.15);
-          border-color: var(--ee-link);
-          color: var(--ee-link);
-        }
-
-        html.ee-dark .ee-grades-export-btn:hover {
-          background: var(--ee-link);
-          color: #fff;
-        }
-
-        html.ee-dark .ee-grades-toolbar-anchor {
-          --ee-grades-toolbar-background: var(--ee-card-bg);
-          --ee-grades-toolbar-border: var(--ee-border);
-        }
-
-        html.ee-dark .ee-grades-toolbar {
-          color: var(--ee-text);
-        }
-
-        html.ee-dark .ee-grades-control-label,
-        html.ee-dark .ee-grades-filter-status {
-          color: var(--ee-text-muted);
+        .ee-grades-export-btn:hover,
+        .ee-grades-toolbar details[open] > .ee-grades-export-btn {
+          background: var(--ee-grades-toolbar-highlight);
+          border-color: var(--ee-grades-toolbar-accent);
+          color: var(--ee-grades-toolbar-accent);
         }
 
         html.ee-dark .ee-grades-search,
@@ -749,28 +768,17 @@
         }
 
         @media (max-width: 700px) {
-          .ee-grades-toolbar {
-            align-items: stretch;
-            flex-direction: column;
-          }
-
-          .ee-grades-sort-filter,
-          .ee-grades-export-actions {
-            align-items: stretch;
-            flex-basis: auto;
-            margin-left: 0;
+          .ee-grades-sort-filter {
+            flex-basis: 100%;
           }
 
           .ee-grades-export-actions {
-            justify-content: stretch;
-          }
-
-          .ee-grades-export-btn {
-            flex: 1 1 120px;
+            margin-inline-start: auto;
           }
 
           .ee-grades-control {
-            flex: 1 1 180px;
+            flex: 1 1 135px;
+            min-width: 0;
           }
 
           .ee-grades-search,
@@ -851,6 +859,12 @@
           box-shadow: 0 1px 4px rgba(62, 131, 184, 0.35);
         }
 
+        .ee-vg-btn:focus-visible,
+        .ee-vg-add-btn:focus-visible {
+          outline: 2px solid var(--ee-link, #205d8b);
+          outline-offset: 2px;
+        }
+
         .ee-vg-projected {
           display: flex;
           align-items: center;
@@ -870,8 +884,8 @@
           box-sizing: border-box;
           background: #fff;
           border: 1px solid #d0d0d0;
-          border-radius: 8px;
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+          border-radius: 4px;
+          box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
           padding: 12px;
           min-width: min(210px, calc(100vw - 16px));
           max-width: min(290px, calc(100vw - 16px));
@@ -1015,38 +1029,49 @@
         }
 
         .ee-vg-form {
-          display: flex;
-          gap: 4px;
-          align-items: center;
+          display: grid;
+          gap: 8px;
+          grid-template-columns: minmax(0, 1fr) minmax(64px, .7fr) auto;
+          align-items: end;
           padding-top: 8px;
           border-top: 1px solid #e0e0e0;
-          flex-wrap: nowrap;
+        }
+
+        .ee-vg-field {
+          display: grid;
+          gap: 4px;
+          min-width: 0;
+          font-size: 12px;
+          font-weight: 600;
+        }
+
+        .ee-vg-weight-field {
+          text-transform: capitalize;
         }
 
         .ee-vg-input {
+          box-sizing: border-box;
+          width: 100%;
+          min-height: 36px;
           border: 1px solid #ccc;
           border-radius: 4px;
           padding: 4px 6px;
           font-size: 12px;
           min-width: 0;
-          flex: 1;
         }
 
         .ee-vg-input:focus {
-          outline: none;
-          border-color: #3e83b8;
-        }
-
-        .ee-vg-weight-input {
-          flex: 0 0 42px;
+          outline: 2px solid var(--ee-link, #205d8b);
+          outline-offset: 1px;
         }
 
         .ee-vg-add-btn {
-          background: #1565c0;
+          background: #246899;
           color: #fff;
           border: none;
           border-radius: 4px;
-          padding: 4px 8px;
+          min-height: 36px;
+          padding: 4px 10px;
           font-size: 12px;
           cursor: pointer;
           white-space: nowrap;
@@ -1054,7 +1079,17 @@
         }
 
         .ee-vg-add-btn:hover {
-          background: #1976d2;
+          background: #174e76;
+        }
+
+        html.ee-dark .ee-vg-popover .ee-vg-form > .ee-vg-add-btn {
+          background: var(--ee-link) !important;
+          border-color: var(--ee-link) !important;
+          color: var(--ee-page-bg) !important;
+        }
+
+        html.ee-dark .ee-vg-popover .ee-vg-form > .ee-vg-add-btn:hover {
+          background: color-mix(in srgb, var(--ee-link) 85%, var(--ee-page-bg)) !important;
         }
 
         html.ee-dark .ee-vg-btn {
@@ -1112,10 +1147,6 @@
           background: var(--ee-card-bg);
           border-color: var(--ee-border);
           color: var(--ee-text);
-        }
-
-        html.ee-dark .ee-vg-add-btn {
-          background: var(--ee-link);
         }
 
         .ee-vg-reset-btn {
@@ -1599,6 +1630,7 @@
       injectStyles();
       document.addEventListener("dblclick", GE.badges.handleGradeTitleEdit, true);
       document.addEventListener("click", GE.virtual.handleDocumentClickForPopover, true);
+      document.addEventListener("click", GE.gradesExport.closeOutside, true);
       initStorage();
       enhanceGradesTable();
       initObserver();

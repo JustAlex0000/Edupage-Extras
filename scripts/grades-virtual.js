@@ -433,7 +433,8 @@
       }
     }
     function handleDocumentClickForPopover(event) {
-      if (!activeVirtualPopover) return;
+      // Weight discovery can click EduPage's subject row while the calculator is open.
+      if (!activeVirtualPopover || !event.isTrusted) return;
       if (activeVirtualPopover.contains(event.target)) return;
       if (event.target instanceof Element && event.target.closest(".ee-vg-btn")) return;
       closeVirtualPopover();
@@ -670,20 +671,23 @@
       gradeInput.step = "0.1";
       gradeInput.min = scale === "percent" ? "0" : "1";
       gradeInput.max = scale === "percent" ? "100" : "5";
-      gradeInput.placeholder = scale === "percent" ? GE.t("vgGradePlaceholderPercent") : GE.t("vgGradePlaceholder");
       gradeInput.className = "ee-vg-input";
-      gradeInput.setAttribute("aria-label", GE.t("vgGradeInputLabel"));
+      const gradeLabel = document.createElement("label");
+      gradeLabel.className = "ee-vg-field";
+      gradeLabel.append(GE.t(scale === "percent" ? "vgGradePlaceholderPercent" : "vgGradePlaceholder"), gradeInput);
 
       const weightInput = document.createElement("input");
       weightInput.type = "number";
       weightInput.step = "0.1";
       weightInput.min = "0.1";
       weightInput.value = "1";
-      weightInput.placeholder = GE.t("vgWeightPlaceholder");
-      weightInput.className = "ee-vg-input ee-vg-weight-input";
-      weightInput.setAttribute("aria-label", GE.t("vgWeightInputLabel"));
+      weightInput.className = "ee-vg-input";
+      const weightLabel = document.createElement("label");
+      weightLabel.className = "ee-vg-field ee-vg-weight-field";
+      weightLabel.append(GE.t("vgWeightLabel"), weightInput);
 
       const addBtn = document.createElement("button");
+      addBtn.type = "button";
       addBtn.className = "ee-vg-add-btn";
       addBtn.textContent = GE.t("vgAdd");
       addBtn.addEventListener("click", async () => {
@@ -698,16 +702,14 @@
         updateVirtualDisplay(row, predmetid, scale, originalAvg);
         updateResetButtonState(row.closest("table.znamkyTable"));
         buildPopoverContent(popover, row, predmetid, scale, originalAvg);
-        gradeInput.focus();
+        popover.querySelector(".ee-vg-form input").focus({ preventScroll: true });
       });
 
       gradeInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") addBtn.click();
       });
 
-      form.appendChild(gradeInput);
-      form.appendChild(weightInput);
-      form.appendChild(addBtn);
+      form.append(gradeLabel, weightLabel, addBtn);
       popover.appendChild(form);
       scheduleVirtualPopoverPosition();
     }
@@ -743,11 +745,17 @@
       window.addEventListener("scroll", handleVirtualViewportChange, true);
       detectExistingMass(row, predmetid).then(() => {
         if (activeVirtualPopover !== popover) return;
+        const fields = [...popover.querySelectorAll(".ee-vg-form input")];
+        const focusedIndex = fields.indexOf(document.activeElement);
         buildPopoverContent(popover, row, predmetid, scale, originalAvg);
+        popover.querySelectorAll(".ee-vg-form input").forEach((input, index) => {
+          input.value = fields[index].value;
+          if (index === focusedIndex) input.focus({ preventScroll: true });
+        });
         updateVirtualDisplay(row, predmetid, scale, originalAvg);
       });
 
-      popover.querySelector(".ee-vg-input")?.focus();
+      popover.querySelector(".ee-vg-form input")?.focus({ preventScroll: true });
     }
     function updateResetButtonState(table) {
       const btn = table?.querySelector("thead .ee-vg-reset-btn");
@@ -810,10 +818,12 @@
 
         if (!priemerCell.querySelector(".ee-vg-btn")) {
           const btn = document.createElement("button");
+          btn.type = "button";
           btn.className = "ee-vg-btn";
           btn.textContent = "+";
           btn.title = GE.t("vgCalculatorTitle");
           btn.setAttribute("aria-label", GE.t("vgOpenCalculator"));
+          btn.setAttribute("aria-haspopup", "dialog");
           btn.setAttribute("aria-expanded", "false");
           btn.addEventListener("click", (e) => {
             e.stopPropagation();

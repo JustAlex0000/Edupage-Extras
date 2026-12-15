@@ -27,7 +27,8 @@ portal. There is no framework or build step during development: the files in
 - `scripts/content.js` applies themes and shared page styling. The remaining
   `scripts/*-enhancer.js` files are narrow, page-specific additions.
 - `scripts/education-shortcuts.js` adds top-level shortcuts for modules present
-  in the native Education flyout and an Extras settings button.
+  in the native Education flyout. The separate Extras settings button is off
+  by default.
 - `scripts/lib/ee-anonymizer.js` is loaded after `ee-common.js` and before
   `content.js`, which applies its state independently of the dark theme. It
   requests the current account's full name from `scripts/anonymizer-main.js`,
@@ -237,7 +238,10 @@ attachment; this never reloads a test or invokes an AI provider automatically.
 
 Grades sorting/filtering works on the real subject table and moves a subject
 with its following category rows. Average sorting groups numeric marks before
-percentages and orders each scale independently. Place the toolbar after the table. Inserting
+percentages and orders each scale independently. The Overall row gives each
+subject equal weight and shows the same average as a 1–5 equivalent and a
+percentage using EduPage's mixed-grading scale. Bonus percentages stay visible,
+and the grade equivalent bottoms out at 1.00. Place the toolbar after the table. Inserting
 it above the table shifts the sticky column labels away from their background.
 EduPage controls the position of its floating header and its background. On
 `/znamky/`, the toolbar is fixed to the bottom of the viewport and its anchor

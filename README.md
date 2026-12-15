@@ -15,17 +15,19 @@ stats and timetable comparisons. Pick what you need in Settings.
 - Centered layout and controls for hiding page clutter.
 - A keyboard shortcut to toggle themes.
 - Open Timetable, Substitution, and Attendance directly from the main sidebar.
-  **Extras** opens extension settings. Turn off Education
-  Shortcuts under Settings → Cleanup.
+  Settings → Cleanup controls these shortcuts and the optional **Extras**
+  settings button.
 
 ### Grades
 
 - Color-coded averages, subject sorting and filtering.
+- One overall average shown as a 1–5 grade and as a percentage, with each
+  subject counted equally.
 - A Weights panel for subject categories and individual assessments.
 - Hide the grades legend and last sign-off time in Settings → Cleanup.
-- A Virtual Grade Calculator. Add hypothetical grades and see how your average
-  would change, using EduPage's weights. Numeric and percentage grading are supported.
-- Export to CSV, JSON or text.
+- Use the **+** beside a subject average to try a hypothetical grade with
+  EduPage's weights. Numeric and percentage grading are supported.
+- Download grades as CSV, JSON or text from a single menu in the Grades toolbar.
 
 ### eTest
 

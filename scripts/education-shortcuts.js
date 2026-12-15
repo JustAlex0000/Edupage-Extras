@@ -3,10 +3,12 @@
 
   if (window.top !== window || location.protocol !== "https:" || !location.hostname.endsWith(".edupage.org")) return;
 
-  const enabledKey = "eeEducationShortcutsEnabled";
+  const shortcutsKey = "eeEducationShortcutsEnabled";
+  const extrasKey = "eeExtrasSidebarButtonEnabled";
   const menuSelector = ".edubarSidebar .edubarSidemenu2 .edubarMenulist.level0";
   const modules = ["timetable", "substitution", "attendance"];
-  let enabled = false;
+  let shortcutsEnabled = false;
+  let extrasEnabled = false;
   let discoveryTimer;
   let edubar;
   let education;
@@ -39,12 +41,17 @@
     }
   }
 
-  function removeRows() {
-    extras?.remove();
+  function removeShortcuts() {
     for (const row of shortcuts) row.remove();
-    extras = education = null;
+    education = null;
     shortcuts = [];
     titles = [];
+  }
+
+  function removeRows() {
+    removeShortcuts();
+    extras?.remove();
+    extras = null;
   }
 
   function createRow(control, iconClasses, label) {
@@ -65,18 +72,20 @@
 
   function render() {
     const nextMenu = edubar.querySelector(menuSelector);
-    const nextEducation = nextMenu?.querySelector(':scope > li[data-module="vyucovanie"]');
+    renderExtras(nextMenu);
+
+    const nextEducation = shortcutsEnabled ? nextMenu?.querySelector(':scope > li[data-module="vyucovanie"]') : null;
     const flyout = nextEducation?.querySelector(":scope > ul.edubarMenulist.level1");
     const nextSources = modules.map(mode => flyout?.querySelector(`:scope > li[data-module="${mode}"] > a[href]`));
     const nextTitles = nextSources.map(link => link?.querySelector("span")?.textContent?.trim() || "");
-    if (nextEducation === education && extras?.parentElement === nextMenu
+    if (nextEducation === education
         && shortcuts.every(row => row.parentElement === nextMenu)
         && nextTitles.every((title, index) => title === titles[index])) {
       updateCurrentPage();
       return;
     }
 
-    removeRows();
+    removeShortcuts();
     if (!nextEducation || !nextTitles.some(Boolean)) return;
 
     education = nextEducation;
@@ -91,6 +100,16 @@
       row.id = `ee-education-${mode}`;
       return [row];
     });
+    localize();
+    updateCurrentPage();
+    education.before(...shortcuts);
+  }
+
+  function renderExtras(menu) {
+    if (extrasEnabled && menu && extras?.parentElement === menu) return;
+    extras?.remove();
+    extras = null;
+    if (!extrasEnabled || !menu) return;
 
     const settings = document.createElement("button");
     settings.type = "button";
@@ -105,14 +124,12 @@
     logo.alt = "";
     extras.querySelector(".ee-education-extras-icon").append(logo);
     localize();
-    updateCurrentPage();
-    education.before(...shortcuts);
-    nextMenu.append(extras);
+    menu.append(extras);
   }
 
   function connect() {
     const target = document.getElementById("edubar");
-    if (!enabled || !target) return;
+    if ((!shortcutsEnabled && !extrasEnabled) || !target) return;
     discovery.disconnect();
     clearTimeout(discoveryTimer);
     sidebar.disconnect();
@@ -126,12 +143,11 @@
     render();
   }
 
-  function applyEnabled(value) {
-    enabled = value;
+  function syncSidebar() {
     discovery.disconnect();
     clearTimeout(discoveryTimer);
     sidebar.disconnect();
-    if (!enabled) {
+    if (!shortcutsEnabled && !extrasEnabled) {
       removeRows();
       edubar = null;
     } else if (document.getElementById("edubar")) {
@@ -148,19 +164,24 @@
     if (edubar?.isConnected) render();
     else {
       removeRows();
-      applyEnabled(enabled);
+      syncSidebar();
     }
   }
 
-  window.addEventListener("pageshow", () => { if (enabled) onSidebarChange(); });
+  window.addEventListener("pageshow", () => { if (shortcutsEnabled || extrasEnabled) onSidebarChange(); });
   window.addEventListener("popstate", updateCurrentPage);
   EE.i18n.subscribe(localize);
-  chrome.storage.local.get([enabledKey], values => {
+  chrome.storage.local.get([shortcutsKey, extrasKey], values => {
     if (chrome.runtime.lastError) return;
-    applyEnabled(values[enabledKey] !== false);
+    shortcutsEnabled = values[shortcutsKey] !== false;
+    extrasEnabled = values[extrasKey] === true;
+    syncSidebar();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
-    if (changes[enabledKey]) applyEnabled(changes[enabledKey].newValue !== false);
+    if (!changes[shortcutsKey] && !changes[extrasKey]) return;
+    if (changes[shortcutsKey]) shortcutsEnabled = changes[shortcutsKey].newValue !== false;
+    if (changes[extrasKey]) extrasEnabled = changes[extrasKey].newValue === true;
+    syncSidebar();
   });
 })();
