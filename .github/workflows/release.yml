@@ -104,7 +104,9 @@ jobs:
 
   chrome-store:
     needs: validate
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_chrome && vars.CWS_PUBLISHER_ID != '' }}
+    if: >-
+      ${{ github.ref_type == 'tag' && vars.CWS_PUBLISHER_ID != '' &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_chrome)) }}
     runs-on: ubuntu-latest
     concurrency:
       group: chrome-store-publish

@@ -103,10 +103,9 @@ school-specific defaults off.
    `.github/workflows/release.yml`: validate the tag/version/changelog, run unit
    and Chrome/Firefox browser tests, lint, and build/verify both packages.
    After validation, the workflow creates the GitHub Release with the Chrome
-   ZIP and source downloads.
-6. Check the release workflow (`gh run watch`). To submit the Chrome package
-   for store review, run the workflow manually against the same tag with the
-   `publish_chrome` input enabled.
+   ZIP and source downloads and submits the Chrome package for store review.
+6. Check the release workflow (`gh run watch`). To trigger store submission
+   from a manual workflow run, select the version tag and enable `publish_chrome`.
 
 The Chrome publishing job uses the Chrome Web Store V2 API. Set the GitHub
 Actions variable `CWS_PUBLISHER_ID` to the ID in the Chrome Developer Dashboard
