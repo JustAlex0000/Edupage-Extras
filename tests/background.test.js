@@ -195,6 +195,7 @@ runTest("theme shortcut messages carry the complete current theme state", () => 
     eeHideRegistrationSurveysEnabled: true,
     eeRozvrhRoomChangeColor: "#111111",
     eeRozvrhSubstitutionColor: "#222222",
+    eeRozvrhMovedColor: "#333333",
   }, true);
 
   assert.deepEqual(JSON.parse(JSON.stringify(message)), {
@@ -217,6 +218,7 @@ runTest("theme shortcut messages carry the complete current theme state", () => 
     hideRegistrationSurveysEnabled: true,
     rozvrhRoomChangeColor: "#111111",
     rozvrhSubstitutionColor: "#222222",
+    rozvrhMovedColor: "#333333",
   });
 });
 

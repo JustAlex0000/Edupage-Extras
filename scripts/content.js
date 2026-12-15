@@ -8,6 +8,7 @@
 
 const DEFAULT_ROZVRH_ROOM_CHANGE_COLOR = "#1565c0";
 const DEFAULT_ROZVRH_SUBSTITUTION_COLOR = "#e65100";
+const DEFAULT_ROZVRH_MOVED_COLOR = "#8e24aa";
 const LAST_SEEN_VERSION_KEY = "eeLastSeenVersion";
 const UPDATE_REMINDER_ENABLED_KEY = "eeUpdateReminderEnabled";
 const REPO_RELEASES_URL = "https://github.com/JustAlex0000/Edupage-Extras/releases";
@@ -130,6 +131,7 @@ let hidePhotosEnabled = false;
 let hideRegistrationSurveysEnabled = false;
 let currentRozvrhRoomChangeColor = DEFAULT_ROZVRH_ROOM_CHANGE_COLOR;
 let currentRozvrhSubstitutionColor = DEFAULT_ROZVRH_SUBSTITUTION_COLOR;
+let currentRozvrhMovedColor = DEFAULT_ROZVRH_MOVED_COLOR;
 let etestAutoThemeOffEnabled = false;
 let etestPlayerActive = false;
 let etestObserver = null;
@@ -453,10 +455,11 @@ function applyCustomThemeProperties(theme) {
 // Applied unconditionally (not gated behind html.ee-dark or any ee-theme-*
 // class) so the homepage schedule highlight colors stay correct in every
 // theme, including "light" — where ee-dark is never added at all.
-function applyRozvrhColorProperties(roomChangeColor, substitutionColor) {
+function applyRozvrhColorProperties(roomChangeColor, substitutionColor, movedColor) {
   const root = document.documentElement;
   root.style.setProperty("--ee-rozvrh-room-change-color", normalizeColor(roomChangeColor, DEFAULT_ROZVRH_ROOM_CHANGE_COLOR));
   root.style.setProperty("--ee-rozvrh-substitution-color", normalizeColor(substitutionColor, DEFAULT_ROZVRH_SUBSTITUTION_COLOR));
+  root.style.setProperty("--ee-rozvrh-moved-color", normalizeColor(movedColor, DEFAULT_ROZVRH_MOVED_COLOR));
 }
 
 function setThemeClasses(theme, cleanEnabled, helpHidden, heroesHidden, personalInfoHidden, likesHidden, edupageHelpHidden, educationalGamesHidden, testYourselfHidden, interactiveBlackboardsHidden, photosHidden, registrationSurveysHidden, schemeIsLight) {
@@ -539,12 +542,13 @@ function applyTheme({
   registrationSurveysHidden = hideRegistrationSurveysEnabled,
   rozvrhRoomChangeColor = currentRozvrhRoomChangeColor,
   rozvrhSubstitutionColor = currentRozvrhSubstitutionColor,
+  rozvrhMovedColor = currentRozvrhMovedColor,
   etestAutoThemeOff = etestAutoThemeOffEnabled,
 } = {}) {
   lastThemeSettings = {
     darkModeEnabled, theme, customTheme, cleanEnabled, helpHidden, heroesHidden, gradesLegendHidden, personalInfoHidden, anonymizerAlias, likesHidden, edupageHelpHidden,
     educationalGamesHidden, testYourselfHidden, interactiveBlackboardsHidden, photosHidden, registrationSurveysHidden,
-    rozvrhRoomChangeColor, rozvrhSubstitutionColor, etestAutoThemeOff,
+    rozvrhRoomChangeColor, rozvrhSubstitutionColor, rozvrhMovedColor, etestAutoThemeOff,
   };
   etestAutoThemeOffEnabled = etestAutoThemeOff;
   const normalizedTheme = normalizeTheme(theme);
@@ -574,8 +578,9 @@ function applyTheme({
   hideRegistrationSurveysEnabled = registrationSurveysHidden;
   currentRozvrhRoomChangeColor = normalizeColor(rozvrhRoomChangeColor, DEFAULT_ROZVRH_ROOM_CHANGE_COLOR);
   currentRozvrhSubstitutionColor = normalizeColor(rozvrhSubstitutionColor, DEFAULT_ROZVRH_SUBSTITUTION_COLOR);
+  currentRozvrhMovedColor = normalizeColor(rozvrhMovedColor, DEFAULT_ROZVRH_MOVED_COLOR);
   applyCustomThemeProperties(currentCustomTheme);
-  applyRozvrhColorProperties(currentRozvrhRoomChangeColor, currentRozvrhSubstitutionColor);
+  applyRozvrhColorProperties(currentRozvrhRoomChangeColor, currentRozvrhSubstitutionColor, currentRozvrhMovedColor);
   setThemeClasses(selectedTheme, cleanEnabled, helpHidden, heroesHidden, personalInfoHidden, likesHidden, edupageHelpHidden, educationalGamesHidden, testYourselfHidden, interactiveBlackboardsHidden, photosHidden, registrationSurveysHidden, isLightTonedTheme(selectedTheme, currentCustomTheme));
 
   if (selectedTheme !== "light") {
@@ -624,6 +629,7 @@ function initDarkMode() {
         registrationSurveysHidden: themeSettings.hideRegistrationSurveysEnabled,
         rozvrhRoomChangeColor: themeSettings.rozvrhRoomChangeColor,
         rozvrhSubstitutionColor: themeSettings.rozvrhSubstitutionColor,
+        rozvrhMovedColor: themeSettings.rozvrhMovedColor ?? DEFAULT_ROZVRH_MOVED_COLOR,
         etestAutoThemeOff: isEtestAutoThemeOffActive(result),
       };
       applyTheme(settings);
@@ -865,6 +871,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
         registrationSurveysHidden: themeSettings.hideRegistrationSurveysEnabled,
         rozvrhRoomChangeColor: themeSettings.rozvrhRoomChangeColor,
         rozvrhSubstitutionColor: themeSettings.rozvrhSubstitutionColor,
+        rozvrhMovedColor: themeSettings.rozvrhMovedColor ?? DEFAULT_ROZVRH_MOVED_COLOR,
         etestAutoThemeOff: isEtestAutoThemeOffActive(result),
       };
       applyTheme(settings);
@@ -894,6 +901,7 @@ chrome.runtime.onMessage.addListener((message) => {
       registrationSurveysHidden: message.hideRegistrationSurveysEnabled === true,
       rozvrhRoomChangeColor: message.rozvrhRoomChangeColor || currentRozvrhRoomChangeColor,
       rozvrhSubstitutionColor: message.rozvrhSubstitutionColor || currentRozvrhSubstitutionColor,
+      rozvrhMovedColor: message.rozvrhMovedColor || currentRozvrhMovedColor,
       etestAutoThemeOff: message.etestAutoThemeOff === true,
     });
   }

@@ -40,7 +40,7 @@ changes to your school records.
 
 ### Timetable
 
-- Different colors for substitutions and classroom changes.
+- Custom highlight colors for substitutions, classroom changes, and moved lessons.
 - Export a week or half-year to an `.ics` calendar file.
 - Compare your timetable with another class available to your account, or an
   imported weekly or alternating A/B timetable.

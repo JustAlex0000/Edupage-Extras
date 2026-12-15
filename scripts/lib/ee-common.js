@@ -95,6 +95,7 @@
     hideRegistrationSurveysEnabled: "eeHideRegistrationSurveysEnabled",
     rozvrhRoomChangeColor: "eeRozvrhRoomChangeColor",
     rozvrhSubstitutionColor: "eeRozvrhSubstitutionColor",
+    rozvrhMovedColor: "eeRozvrhMovedColor",
   });
   EE.THEME_STORAGE_KEY_LIST = Object.freeze(Object.values(EE.THEME_STORAGE_KEYS));
   EE.normalizeAnonymizerAlias = function (value) {
@@ -130,6 +131,7 @@
       hideRegistrationSurveysEnabled: values[keys.hideRegistrationSurveysEnabled] === true,
       rozvrhRoomChangeColor: values[keys.rozvrhRoomChangeColor],
       rozvrhSubstitutionColor: values[keys.rozvrhSubstitutionColor],
+      rozvrhMovedColor: values[keys.rozvrhMovedColor],
     };
   };
 
@@ -160,6 +162,7 @@
       hideRegistrationSurveysEnabled: settings.hideRegistrationSurveysEnabled === true,
       rozvrhRoomChangeColor: settings.rozvrhRoomChangeColor,
       rozvrhSubstitutionColor: settings.rozvrhSubstitutionColor,
+      rozvrhMovedColor: settings.rozvrhMovedColor,
       ...extras,
     };
   };

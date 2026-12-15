@@ -4,6 +4,12 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## 1.1.10 — 2026-12-15
+
+- Fix home timetable highlights for moved lessons with grouped substitution
+  entries.
+- Add a setting for the moved lesson highlight color. It defaults to purple.
+
 ## 1.1.9 — 2026-12-09
 
 - Restore opt-out usage analytics in Chromium. Saved preferences are preserved,

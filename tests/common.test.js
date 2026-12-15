@@ -53,9 +53,11 @@ test("theme storage contract keeps every live page preference together", () => {
     eeHideInteractiveBlackboardsEnabled: true,
     eeHidePhotosEnabled: true,
     eeHideRegistrationSurveysEnabled: true,
+    eeRozvrhMovedColor: "#333333",
   };
 
-  assert.equal(THEME_STORAGE_KEY_LIST.length, 18);
+  assert.equal(THEME_STORAGE_KEY_LIST.length, 19);
+  assert.ok(THEME_STORAGE_KEY_LIST.includes("eeRozvrhMovedColor"));
   const message = createThemeMessage(readThemeSettings(values));
   assert.equal(message.type, "ee-set-theme");
   assert.equal(message.theme, "purple");
@@ -74,6 +76,7 @@ test("theme storage contract keeps every live page preference together", () => {
   assert.equal(message.hideInteractiveBlackboardsEnabled, true);
   assert.equal(message.hidePhotosEnabled, true);
   assert.equal(message.hideRegistrationSurveysEnabled, true);
+  assert.equal(message.rozvrhMovedColor, "#333333");
 });
 
 test("theme normalization handles default and invalid themes", () => {

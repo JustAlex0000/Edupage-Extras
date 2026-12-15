@@ -41,7 +41,7 @@
       /* Homepage "Rozvrh dnes" widget (ul.rozvrh > li.rozvrhItem) — colored by
          the real change type read from the Suplovanie page, not a guess.
          Colors come from --ee-rozvrh-* custom properties (set by content.js
-         from user settings, defaulting to blue/orange).
+         from user settings, defaulting to blue, orange, and purple).
 
          EduPage paints the period-number box (.hodina) of EVERY changed lesson
          the same olive/yellow (rule: .userTopDiv ul.rozvrh li.hasChange .hodina),
@@ -65,7 +65,7 @@
 
       li.rozvrhItem.ee-rozvrh-moved .hodina,
       html.ee-dark li.rozvrhItem.ee-rozvrh-moved .hodina {
-        background-color: #8e24aa !important;
+        background-color: var(--ee-rozvrh-moved-color, #8e24aa) !important;
         color: #fff !important;
       }
     `;
@@ -89,7 +89,7 @@
   //                                              the period was removed)
   //       div.info                           -> "ZAE - Učiteľ: FRA, Zameniť učebňu: (...) ➔ (...)"
   // We match by period number + the homepage item's own .trieda label (which
-  // equals — or, for shared elective groups, comma-lists — the section
+  // equals — or, for shared elective groups, lists — the section
   // heading), then classify the info text:
   //   "Suplovanie:"       -> substitution (teacher replaced)
   //   "Zameniť učebňu:"   -> room-change
@@ -181,6 +181,7 @@
   function classifySubstitutionInfo(info) {
     if (/(?:Zameni[ťt]\s*u[čc]ebň?u|Change\s+the\s+classroom):/i.test(info)) return "room-change";
     if (/(?:Suplovanie|Substitution):/i.test(info)) return "substitution";
+    if (/\bMoved from\b/i.test(info)) return "moved";
     return "changed";
   }
 
@@ -190,12 +191,13 @@
     return match ? match[1].trim() : null;
   }
 
-  // Suplovanie row info is "SUBJ - Učiteľ: ..., Zameniť učebňu: ...". The leading
-  // token is the subject's short code, used to disambiguate multiple rows at the
+  // Suplovanie can prefix the subject with a group, e.g. "Group A: SUBJ - ...".
+  // Look for the code before the change details to disambiguate rows at the
   // same period (II.A's section can contain unrelated subject changes that also
   // happen at this period — matching by period alone would mis-classify ours).
   function rowSubjectCode(info) {
-    const match = /^\s*([^\s\-–—]+)/.exec(String(info || ""));
+    const label = String(info || "").split(/\s+[-–—]\s+/, 1)[0];
+    const match = /^\s*([^\s\-–—:]+)/.exec(label.slice(label.lastIndexOf(":") + 1));
     return match ? match[1].trim() : "";
   }
 
@@ -275,7 +277,7 @@
     const period = periodDigits(item.querySelector(".hodina")?.textContent);
     const itemSubject = getItemSubject(item);
     const triedaList = getOriginalTrieda(item)
-      .split(",")
+      .split(/[,/]/)
       .map((part) => part.trim())
       .filter(Boolean);
 

@@ -53,6 +53,7 @@ const customThemeStatus = document.getElementById("CustomThemeStatus");
 const timetableHighlightColorsRow = document.getElementById("TimetableHighlightColorsRow");
 const rozvrhRoomChangeColorInput = document.getElementById("RozvrhRoomChangeColor");
 const rozvrhSubstitutionColorInput = document.getElementById("RozvrhSubstitutionColor");
+const rozvrhMovedColorInput = document.getElementById("RozvrhMovedColor");
 const customRozvrhRoomChangeInput = document.getElementById("CustomRozvrhRoomChange");
 const customRozvrhSubstitutionInput = document.getElementById("CustomRozvrhSubstitution");
 const updateReminderToggle = document.getElementById("UpdateReminderCheckbox");
@@ -139,10 +140,12 @@ const {
 	hideRegistrationSurveysEnabled: HIDE_REGISTRATION_SURVEYS_KEY,
 	rozvrhRoomChangeColor: ROZVRH_ROOM_CHANGE_COLOR_KEY,
 	rozvrhSubstitutionColor: ROZVRH_SUBSTITUTION_COLOR_KEY,
+	rozvrhMovedColor: ROZVRH_MOVED_COLOR_KEY,
 } = EE.THEME_STORAGE_KEYS;
 const TIMETABLE_HIGHLIGHTS_KEY = "timetableHighlightsEnabled";
 const DEFAULT_ROZVRH_ROOM_CHANGE_COLOR = "#1565c0";
 const DEFAULT_ROZVRH_SUBSTITUTION_COLOR = "#e65100";
+const DEFAULT_ROZVRH_MOVED_COLOR = "#8e24aa";
 const GRADE_BADGES_KEY = "gradeBadgesEnabled";
 const GRADES_ATTENDANCE_KEY = "gradesAttendanceStatsEnabled";
 const GRADES_ATTENDANCE_DEBUG_KEY = "gradesAttendanceDebugEnabled";
@@ -312,6 +315,7 @@ const customInputs = {
 let customTheme = { ...DEFAULT_CUSTOM_THEME };
 let rozvrhRoomChangeColor = DEFAULT_ROZVRH_ROOM_CHANGE_COLOR;
 let rozvrhSubstitutionColor = DEFAULT_ROZVRH_SUBSTITUTION_COLOR;
+let rozvrhMovedColor = DEFAULT_ROZVRH_MOVED_COLOR;
 
 function t(key, substitutions) {
 	return window.eeI18n.msg(key, substitutions);
@@ -396,6 +400,7 @@ function syncRozvrhColorInputs() {
 	[rozvrhSubstitutionColorInput, customRozvrhSubstitutionInput].forEach((input) => {
 		if (input) input.value = rozvrhSubstitutionColor;
 	});
+	if (rozvrhMovedColorInput) rozvrhMovedColorInput.value = rozvrhMovedColor;
 }
 
 function updateDependentControls() {
@@ -416,6 +421,7 @@ function updateDependentControls() {
 	if (timetableHighlightColorsRow) timetableHighlightColorsRow.hidden = !rozvrhColorsEnabled;
 	if (rozvrhRoomChangeColorInput) rozvrhRoomChangeColorInput.disabled = !rozvrhColorsEnabled;
 	if (rozvrhSubstitutionColorInput) rozvrhSubstitutionColorInput.disabled = !rozvrhColorsEnabled;
+	if (rozvrhMovedColorInput) rozvrhMovedColorInput.disabled = !rozvrhColorsEnabled;
 	if (customRozvrhRoomChangeInput) customRozvrhRoomChangeInput.disabled = !(rozvrhColorsEnabled && customVisible);
 	if (customRozvrhSubstitutionInput) customRozvrhSubstitutionInput.disabled = !(rozvrhColorsEnabled && customVisible);
 
@@ -492,6 +498,7 @@ function notifyEdupageTabs() {
 		hideRegistrationSurveysEnabled: hideRegistrationSurveysToggle.checked,
 		rozvrhRoomChangeColor,
 		rozvrhSubstitutionColor,
+		rozvrhMovedColor,
 	}, { etestAutoThemeOff });
 
 	chrome.tabs.query({ url: "https://*.edupage.org/*" }, (tabs) => {
@@ -677,6 +684,7 @@ chrome.storage.local.get(
 		TIMETABLE_HIGHLIGHTS_KEY,
 		ROZVRH_ROOM_CHANGE_COLOR_KEY,
 		ROZVRH_SUBSTITUTION_COLOR_KEY,
+		ROZVRH_MOVED_COLOR_KEY,
 		GRADE_BADGES_KEY,
 		GRADES_ATTENDANCE_KEY,
 		GRADES_ATTENDANCE_DEBUG_KEY,
@@ -709,6 +717,7 @@ chrome.storage.local.get(
 		timetableHighlightsToggle.checked = result[TIMETABLE_HIGHLIGHTS_KEY] !== false;
 		rozvrhRoomChangeColor = normalizeColor(result[ROZVRH_ROOM_CHANGE_COLOR_KEY], DEFAULT_ROZVRH_ROOM_CHANGE_COLOR);
 		rozvrhSubstitutionColor = normalizeColor(result[ROZVRH_SUBSTITUTION_COLOR_KEY], DEFAULT_ROZVRH_SUBSTITUTION_COLOR);
+		rozvrhMovedColor = normalizeColor(result[ROZVRH_MOVED_COLOR_KEY], DEFAULT_ROZVRH_MOVED_COLOR);
 		syncRozvrhColorInputs();
 		gradeBadgesToggle.checked = result[GRADE_BADGES_KEY] === true;
 		gradesAttendanceToggle.checked = result[GRADES_ATTENDANCE_KEY] !== false;
@@ -863,6 +872,12 @@ timetableHighlightsToggle.addEventListener("change", () => {
 		chrome.storage.local.set({ [ROZVRH_SUBSTITUTION_COLOR_KEY]: rozvrhSubstitutionColor });
 		notifyEdupageTabs();
 	});
+});
+
+rozvrhMovedColorInput?.addEventListener("input", () => {
+	rozvrhMovedColor = normalizeColor(rozvrhMovedColorInput.value, DEFAULT_ROZVRH_MOVED_COLOR);
+	chrome.storage.local.set({ [ROZVRH_MOVED_COLOR_KEY]: rozvrhMovedColor });
+	notifyEdupageTabs();
 });
 
 gradeBadgesToggle.addEventListener("change", () => {

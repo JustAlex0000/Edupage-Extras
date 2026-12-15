@@ -82,6 +82,24 @@ runTest("timetable highlights leave multiple same-period changes uncolored when 
   assert.equal(item.classList.contains("ee-rozvrh-substitution"), false);
 });
 
+runTest("timetable highlights identify a moved lesson among grouped changes in the same period", () => {
+  const { applyRozvrhClassification } = loadTimetableEnhancerInternals();
+  const item = makeTimetableItem({ period: 6, subject: "ANJ", trieda: "Example class/" });
+  const sections = [{
+    heading: "Example class",
+    rows: [
+      { isAdd: true, periods: ["6"], info: "Group B: TSV - Moved from Thursday 17/12" },
+      { isAdd: false, periods: ["6"], info: "Group A: ANJ - Moved from period: 7., Teacher: XYZ" },
+    ],
+  }];
+
+  applyRozvrhClassification(item, sections);
+
+  assert.equal(item.getAttribute("data-ee-rozvrh-type"), "moved");
+  assert.equal(item.classList.contains("ee-rozvrh-moved"), true);
+  assert.equal(item.title, sections[0].rows[1].info);
+});
+
 runTest("timetable highlights use a lone same-period change when labels differ", () => {
   const { applyRozvrhClassification } = loadTimetableEnhancerInternals();
   const item = makeTimetableItem({ period: 3, subject: "Biology", trieda: "II.A" });
