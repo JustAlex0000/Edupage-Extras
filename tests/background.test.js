@@ -68,6 +68,10 @@ function loadBackgroundInternals(settings = {}, overrides = {}, options = {}) {
         getManifest() {
           return { version: "0.0.0" };
         },
+        openOptionsPage(callback) {
+          options.onOpenOptions?.();
+          callback?.();
+        },
         onInstalled: { addListener: noop },
         onStartup: { addListener: noop },
         onMessage: { addListener(listener) { options.listeners?.push(listener); } },
@@ -1318,6 +1322,22 @@ test("automatic filling requires its own opt-in and keeps provider requests unch
   state.eeAiAutoFillEnabled = false;
   await assert.rejects(api.requestAiQuestionSuggestion(question, "loaded-test"), /disabled/);
   assert.equal(bodies.length, 2);
+});
+
+test("the sidebar opens settings only from a top-level EduPage tab", () => {
+  const listeners = [];
+  let opened = 0;
+  loadBackgroundInternals({}, {}, { listeners, onOpenOptions: () => { opened++; } });
+  const message = { type: "ee-open-sidebar-settings" };
+  const sender = { id: "test-extension-id", url: "https://school.edupage.org/user/", tab: { id: 1 }, frameId: 0 };
+  const send = (from, reply = () => {}) => listeners.some(listener => listener(message, from, reply) === true);
+  assert.equal(send({ ...sender, frameId: 1 }), false);
+  assert.equal(send({ ...sender, id: "other-extension" }), false);
+  assert.equal(send({ ...sender, url: "https://school.edupage.org.example.com/" }), false);
+  assert.equal(send({ ...sender, tab: undefined }), false);
+  assert.equal(opened, 0);
+  assert.equal(send(sender, result => assert.equal(result.ok, true)), true);
+  assert.equal(opened, 1);
 });
 
 test("automatic filler shortcut is independently registered and routed", () => {

@@ -855,15 +855,26 @@ html.ee-dark .calendar .day.today {
   border: 1px solid var(--ee-link) !important;
 }
 
-/* The current-lesson cell in the "Rozvrh dnes" strip — native stock
-   highlights this with a translucent yellow (rgba(255, 252, 159, 0.3)
-   on .rozvrhItem.selected, confirmed live 2026-07-01), distinct from
-   "today" elsewhere in the calendar. It derives from each theme's
-   accent, so it no longer carries dark mode's old green into every
-   palette and custom themes follow their chosen accent too. */
-html.ee-dark .rozvrhItem.selected {
-  background-color: var(--ee-current-period) !important;
-  border: 1px solid color-mix(in srgb, var(--ee-link) 72%, var(--ee-current-period)) !important;
+/* EduPage marks the current lesson with .selected. Use a full-card tint
+   in stock and extension themes, with the change color on .hodina. */
+.userTopDiv ul.rozvrh > .rozvrhItem.selected {
+  background-color: var(--ee-current-period, #2b415a) !important;
+  background-image: none !important;
+  color: var(--ee-text, #edf4ff) !important;
+  outline: 1px solid var(--ee-link, #6fa8e8);
+  outline-offset: -1px;
+}
+
+.userTopDiv ul.rozvrh > .rozvrhItem.selected .rozvrhItemAlign {
+  background: transparent !important;
+}
+
+.userTopDiv ul.rozvrh > .rozvrhItem.selected .casy {
+  color: var(--ee-text-muted, #dce8f8) !important;
+}
+
+.userTopDiv ul.rozvrh > .rozvrhItem.selected:focus-visible {
+  outline-width: 2px;
 }
 
 /* jQuery date pickers and the timeline homework rail are created after

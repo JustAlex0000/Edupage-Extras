@@ -105,6 +105,10 @@
   "customThemeReset": { "message": "Theme reset." },
 
   "groupCleanup": { "message": "Cleanup" },
+  "educationShortcutsLabel": { "message": "Education Shortcuts" },
+  "educationShortcutsDesc": { "message": "Show Timetable, Substitution, Attendance, and Extras in EduPage’s main sidebar." },
+  "educationShortcutsAttendance": { "message": "Attendance" },
+  "educationShortcutsOpenSettings": { "message": "Open Edupage Extras settings" },
   "centeredLayout": { "message": "Center Page Content" },
   "centeredLayoutDesc": { "message": "Keep the EduPage page centered on wider screens." },
   "toggleCenteredLayout": { "message": "Toggle centered layout" },

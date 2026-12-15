@@ -1,0 +1,62 @@
+.edubarSidebar .ee-education-shortcut > :is(a, button) {
+  box-sizing: border-box;
+  min-block-size: 44px;
+}
+
+.edubarSidebar .ee-education-shortcut > .ee-education-settings {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  gap: 5px;
+  padding: 0 5px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+.edubarSidebar .ee-education-extras-icon {
+  block-size: 24px;
+  flex: 0 0 24px;
+}
+
+.edubarSidebar .ee-education-extras-icon img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.edubarSidebarCollapsed .edubarSidebar .ee-education-settings > span {
+  display: none;
+}
+
+.edubarSidebarCollapsed .edubarSidebar .ee-education-settings {
+  justify-content: center;
+}
+
+.edubarSidebar .ee-education-shortcut > :is(a, button):focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: -3px;
+}
+
+.edubarSidebar .ee-education-settings:hover,
+.edubarSidebar .ee-education-shortcut > a[aria-current="page"] {
+  background: #dce5eb;
+}
+
+html.ee-dark .edubarSidebar .ee-education-shortcut > .ee-education-settings {
+  background: transparent !important;
+  color: var(--ee-text-muted) !important;
+  border: 0 !important;
+}
+
+html.ee-dark .edubarSidebar .ee-education-shortcut > .ee-education-settings:hover,
+html.ee-dark .edubarSidebar .ee-education-shortcut > a[aria-current="page"] {
+  background: var(--ee-sidebar-hover) !important;
+  color: var(--ee-link) !important;
+}

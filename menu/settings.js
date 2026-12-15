@@ -5,6 +5,7 @@ const themeShortcutStatus = document.getElementById("ThemeShortcutStatus");
 const cleanUiToggle = document.getElementById("CleanUiCheckbox");
 const hideHelpTextToggle = document.getElementById("HideHelpTextCheckbox");
 const hideEdupageHelpToggle = document.getElementById("HideEdupageHelpCheckbox");
+const educationShortcutsToggle = document.getElementById("ee-education-shortcuts-toggle");
 const hideEducationalGamesToggle = document.getElementById("HideEducationalGamesCheckbox");
 const hideTestYourselfToggle = document.getElementById("HideTestYourselfCheckbox");
 const hideInteractiveBlackboardsToggle = document.getElementById("HideInteractiveBlackboardsCheckbox");
@@ -143,6 +144,7 @@ const {
 	rozvrhMovedColor: ROZVRH_MOVED_COLOR_KEY,
 } = EE.THEME_STORAGE_KEYS;
 const TIMETABLE_HIGHLIGHTS_KEY = "timetableHighlightsEnabled";
+const EDUCATION_SHORTCUTS_KEY = "eeEducationShortcutsEnabled";
 const DEFAULT_ROZVRH_ROOM_CHANGE_COLOR = "#1565c0";
 const DEFAULT_ROZVRH_SUBSTITUTION_COLOR = "#e65100";
 const DEFAULT_ROZVRH_MOVED_COLOR = "#8e24aa";
@@ -669,6 +671,7 @@ chrome.storage.local.get(
 		THEME_KEY,
 		CUSTOM_THEME_KEY,
 		CLEAN_UI_KEY,
+		EDUCATION_SHORTCUTS_KEY,
 		HIDE_HELP_TEXT_KEY,
 		HIDE_PAGE_HEROES_KEY,
 		HIDE_GRADES_LEGEND_KEY,
@@ -702,6 +705,7 @@ chrome.storage.local.get(
 		toggle.checked = enabled;
 		themeSelect.value = theme;
 		cleanUiToggle.checked = result[CLEAN_UI_KEY] === true;
+		educationShortcutsToggle.checked = result[EDUCATION_SHORTCUTS_KEY] !== false;
 		hideHelpTextToggle.checked = result[HIDE_HELP_TEXT_KEY] === true;
 		hidePageHeroesToggle.checked = result[HIDE_PAGE_HEROES_KEY] === true;
 		hideGradesLegendToggle.checked = result[HIDE_GRADES_LEGEND_KEY] === true;
@@ -812,6 +816,9 @@ function bindThemeToggle(element, storageKey) {
 }
 
 bindThemeToggle(cleanUiToggle, CLEAN_UI_KEY);
+educationShortcutsToggle.addEventListener("change", () => {
+	chrome.storage.local.set({ [EDUCATION_SHORTCUTS_KEY]: educationShortcutsToggle.checked });
+});
 bindThemeToggle(hideHelpTextToggle, HIDE_HELP_TEXT_KEY);
 bindThemeToggle(hidePageHeroesToggle, HIDE_PAGE_HEROES_KEY);
 bindThemeToggle(hideGradesLegendToggle, HIDE_GRADES_LEGEND_KEY);

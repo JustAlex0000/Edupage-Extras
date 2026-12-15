@@ -105,6 +105,10 @@
   "customThemeReset": { "message": "Vlastná téma obnovená." },
 
   "groupCleanup": { "message": "Vyčistenie" },
+  "educationShortcutsLabel": { "message": "Skratky vo Vyučovaní" },
+  "educationShortcutsDesc": { "message": "Zobrazí Rozvrh, Suplovanie, Dochádzku a Extras priamo v hlavnom bočnom menu EduPage." },
+  "educationShortcutsAttendance": { "message": "Dochádzka" },
+  "educationShortcutsOpenSettings": { "message": "Otvoriť nastavenia Edupage Extras" },
   "centeredLayout": { "message": "Vycentrovať obsah stránky" },
   "centeredLayoutDesc": { "message": "Na širokých obrazovkách ponechá rozvrh a hlavný obsah EduPage v strede." },
   "toggleCenteredLayout": { "message": "Prepnúť vycentrované rozloženie" },

@@ -4,6 +4,14 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## 1.1.11 — 2026-12-15
+
+- Add direct sidebar shortcuts for Timetable, Substitution, and Attendance,
+  plus an Extras button for extension settings. Labels appear on hover when
+  the sidebar is collapsed. Disable the shortcuts under Settings → Cleanup.
+- Tint the entire current lesson on Home while keeping the change color on
+  the period number.
+
 ## 1.1.10 — 2026-12-15
 
 - Fix home timetable highlights for moved lessons with grouped substitution

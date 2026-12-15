@@ -14,6 +14,9 @@ stats and timetable comparisons. Pick what you need in Settings.
 - Dark mode, several color themes and a custom theme builder.
 - Centered layout and controls for hiding page clutter.
 - A keyboard shortcut to toggle themes.
+- Open Timetable, Substitution, and Attendance directly from the main sidebar.
+  **Extras** opens extension settings. Turn off Education
+  Shortcuts under Settings → Cleanup.
 
 ### Grades
 

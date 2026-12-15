@@ -105,6 +105,10 @@
   "customThemeReset": { "message": "Vlastní motiv obnoven." },
 
   "groupCleanup": { "message": "Vyčištění" },
+  "educationShortcutsLabel": { "message": "Zkratky ve Výuce" },
+  "educationShortcutsDesc": { "message": "Zobrazí Rozvrh, Suplování, Docházku a Extras přímo v hlavním postranním menu EduPage." },
+  "educationShortcutsAttendance": { "message": "Docházka" },
+  "educationShortcutsOpenSettings": { "message": "Otevřít nastavení Edupage Extras" },
   "centeredLayout": { "message": "Vycentrovat obsah stránky" },
   "centeredLayoutDesc": { "message": "Na širokých obrazovkách ponechá rozvrh a hlavní obsah EduPage uprostřed." },
   "toggleCenteredLayout": { "message": "Přepnout vycentrované rozložení" },

@@ -48,6 +48,109 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
     const browser = await engine.launch({ headless: true });
     t.after(() => browser.close());
 
+    await t.test("Education shortcuts follow the native sidebar and restore on preference changes", async () => {
+      const page = await fixture(browser, "dashboard/eb.php?mode=timetable", "");
+      try {
+        await page.evaluate(() => {
+          window.EE = { i18n: { msg: key => ({
+            educationShortcutsAttendance: "Attendance",
+            educationShortcutsOpenSettings: "Open Edupage Extras settings",
+          })[key], subscribe: () => {} } };
+          chrome.runtime.getURL = path => new URL(path, location.origin).href;
+        });
+        await page.addStyleTag({ content: `
+          .edubarSidebar { width: 142px; }
+          .edubarMenulist.level0 > li > a { position: relative; display: block; padding-left: 32px; }
+          .edubarMenulist.level0 > li > a > .ebicon { position: absolute; left: 8px; width: 18px; height: 18px; }
+          .edubarSidebarCollapsed .edubarMenulist.level0 > li:hover::after { content: attr(data-title); }
+          ${source("scripts/education-shortcuts.css")}
+        ` });
+        await page.addScriptTag({ content: source("scripts/lib/ee-timetable-comparison.js") });
+        await page.addScriptTag({ content: source("scripts/education-shortcuts.js") });
+        const native = `<div id="edubar"><div class="edubarSidebar"><div class="edubarSidemenu2">
+          <ul class="edubarMenulist level0"><li data-module="vyucovanie">
+            <a tabindex="0">Education</a>
+            <ul class="edubarMenulist level1">
+              <li data-module="timetable"><a href="?mode=timetable"><div class="ebicon ebicon-module-timetable"></div><span>Timetable</span></a></li>
+              <li data-module="substitution"><a href="?mode=substitution"><span>Substitution</span></a></li>
+              <li data-module="attendance"><a href="?mode=attendance"><span>Attendance (students)</span></a></li>
+              <li data-module="testme"><a href="/elearning/"><span>Test yourself</span></a></li>
+            </ul>
+          </li></ul></div></div></div>`;
+        await page.evaluate(html => document.body.insertAdjacentHTML("beforeend", html), native);
+        const rows = page.locator(".edubarMenulist.level0 > .ee-education-shortcut:has(> a)");
+        const extras = page.getByRole("button", { name: "Extras" });
+        await rows.first().waitFor();
+        assert.equal(await extras.isVisible(), true);
+        assert.deepEqual(await rows.allTextContents(), ["Timetable", "Substitution", "Attendance"]);
+        assert.equal(await rows.first().locator("a").getAttribute("aria-current"), "page");
+        const icon = await rows.first().locator(".ebicon").boundingBox();
+        const label = await rows.first().locator("span").boundingBox();
+        assert.ok(icon.x + icon.width < label.x, "shortcut icons leave space for the label");
+        assert.equal(await rows.last().locator("a").getAttribute("href"), "/dashboard/eb.php?mode=attendance");
+        assert.equal(await page.locator('[data-module="testme"]').count(), 1);
+        assert.equal(await rows.last().evaluate(row => row.nextElementSibling.dataset.module), "vyucovanie");
+
+        await page.evaluate(() => document.body.classList.add("edubarSidebarCollapsed"));
+        assert.equal(await rows.first().isVisible(), true);
+        assert.equal(await extras.isVisible(), true);
+        for (const [row, title] of [
+          [rows.first(), "Timetable"],
+          [rows.nth(1), "Substitution"],
+          [rows.last(), "Attendance"],
+          [page.locator('.ee-education-shortcut:has(> button)'), "Extras"],
+        ]) {
+          await row.hover();
+          assert.equal(await row.evaluate(node => getComputedStyle(node, "::after").content), JSON.stringify(title));
+        }
+        await page.evaluate(html => {
+          document.body.classList.remove("edubarSidebarCollapsed");
+          document.getElementById("edubar").outerHTML = html;
+        }, native);
+        await rows.first().waitFor();
+        assert.equal(await rows.count(), 3);
+
+        await page.evaluate(() => changePreference("eeEducationShortcutsEnabled", false));
+        await extras.waitFor({ state: "detached" });
+        assert.equal(await rows.count(), 0);
+        assert.equal(await page.locator('[data-module="vyucovanie"] a').count(), 5);
+        await page.evaluate(() => changePreference("eeEducationShortcutsEnabled", true));
+        await rows.first().waitFor();
+        assert.equal(await rows.count(), 3);
+      } finally { await page.close(); }
+    });
+
+    await t.test("Home tints the whole current lesson in the stock theme and preserves the change stripe", async () => {
+      const page = await fixture(browser, "user/", `
+        <style>
+          .userTopDiv ul.rozvrh > .rozvrhItem.selected { background-color: rgba(255, 252, 159, .3); }
+          .rozvrhItemAlign { background-color: #152c39; }
+          .ee-rozvrh-substitution .hodina { background-color: #e65100 !important; }
+        </style>
+        <div class="userTopDiv"><ul class="rozvrh">
+          <li class="rozvrhItem selected hasChange ee-rozvrh-substitution">
+            <div class="hodina">5</div>
+            <div class="rozvrhItemAlign"><span class="predmet">MAT</span><div class="casy">11:40–12:25</div></div>
+          </li>
+          <li class="rozvrhItem"><div class="casy">12:35–13:20</div></li>
+        </ul></div>`);
+      try {
+        await page.addStyleTag({ content: source("scripts/theme-static.css") });
+        const selected = page.locator(".rozvrhItem.selected");
+        const color = node => getComputedStyle(node).backgroundColor;
+        const blue = "rgb(43, 65, 90)";
+        assert.equal(await selected.evaluate(color), blue);
+        assert.equal(await selected.locator(".rozvrhItemAlign").evaluate(color), "rgba(0, 0, 0, 0)");
+        assert.equal(await selected.locator(".hodina").evaluate(color), "rgb(230, 81, 0)");
+        assert.notEqual(await page.locator(".rozvrhItem:not(.selected)").evaluate(color), blue);
+
+        await page.evaluate(() => document.documentElement.classList.add("ee-dark", "ee-theme-purple"));
+        assert.notEqual(await selected.evaluate(color), blue);
+        assert.notEqual(await selected.evaluate(color), await page.locator(".rozvrhItem:not(.selected)").evaluate(color));
+        assert.equal(await selected.locator(".hodina").evaluate(color), "rgb(230, 81, 0)");
+      } finally { await page.close(); }
+    });
+
     await t.test("attendance settles, updates native data, and turns off/on cleanly", async () => {
       const page = await fixture(browser, "dashboard/eb.php?mode=attendance", `
         <table class="dash_dochadzka"><tbody><tr><td>Súhrn</td></tr><tr><td><div class="grid"></div></td></tr></tbody></table>

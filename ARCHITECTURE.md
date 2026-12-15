@@ -26,6 +26,8 @@ portal. There is no framework or build step during development: the files in
   optional AI-provider requests, notifications, and calendar exports.
 - `scripts/content.js` applies themes and shared page styling. The remaining
   `scripts/*-enhancer.js` files are narrow, page-specific additions.
+- `scripts/education-shortcuts.js` adds top-level shortcuts for modules present
+  in the native Education flyout and an Extras settings button.
 - `scripts/lib/ee-anonymizer.js` is loaded after `ee-common.js` and before
   `content.js`, which applies its state independently of the dark theme. It
   requests the current account's full name from `scripts/anonymizer-main.js`,

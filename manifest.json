@@ -2,7 +2,7 @@
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
-  "version": "1.1.10",
+  "version": "1.1.11",
   "manifest_version": 3,
   "icons": {
     "16": "images/icon-16.png",
@@ -76,10 +76,16 @@
     "page": "menu/settings.html",
     "open_in_tab": true
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["images/icon-48.png"],
+      "matches": ["https://*.edupage.org/*"]
+    }
+  ],
   "content_scripts": [
     {
       "matches": ["https://*.edupage.org/*"],
-      "css": ["scripts/instant-theme.css", "scripts/theme-static.css", "scripts/timetable-comparison.css"],
+      "css": ["scripts/instant-theme.css", "scripts/theme-static.css", "scripts/timetable-comparison.css", "scripts/education-shortcuts.css"],
       "js": [
         "scripts/lib/ee-common.js",
         "scripts/lib/ee-i18n.js",
@@ -90,6 +96,7 @@
         "scripts/test-fullscreen.js",
         "scripts/content.js",
         "scripts/lib/ee-timetable-comparison.js",
+        "scripts/education-shortcuts.js",
         "scripts/timetable-comparison-ui.js",
         "scripts/timetable-sync.js",
         "scripts/timetable-enhancer.js",

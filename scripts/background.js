@@ -2566,6 +2566,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === "ee-open-sidebar-settings") {
+    if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.tab
+        || !/^https:\/\/[a-z\d][a-z\d.-]*\.edupage\.org\//i.test(sender.url || "")) return false;
+    chrome.runtime.openOptionsPage(() => sendResponse({ ok: !chrome.runtime.lastError }));
+    return true;
+  }
   if (message?.type === "ee-activity-sites-sync") {
     if (!isAnalyticsSender(sender)) { sendResponse({ ok: false }); return false; }
     syncActivitySites().then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
