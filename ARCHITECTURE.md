@@ -189,7 +189,11 @@ assignment details. It issues no requests and persists only the preference.
 
 `eeEtestInputLengthEnabled` is default-off and WIP. `ensureInputLength()` reads
 inline widths in `ch` from `.etest-answer-input-field`, estimates character counts
-as `round((width - 3) / 0.9)`, and shows a localized tooltip on hover/focus.
+as `round((width - 3) / 0.9)`. `eeEtestInputLengthMode` defaults to `tooltip`
+on hover/focus. In `placeholder` mode, Shift over a question temporarily shows
+counts such as `(2)` in empty fields and preserves their original placeholders.
+In either mode, pressing Shift twice within 350 ms over the same question
+shows counts instead of suggestions while the second press is held.
 Native titles are suppressed to avoid duplicate EduPage/browser tooltips and
 restored on disable/route exit; class and style changes trigger reapplication.
 
@@ -295,10 +299,18 @@ use fixed optional origins requested from the Connection action; Ollama and LM
 Studio are loopback-only local endpoints. Gemini keys are sent in a request
 header, never in the URL. DeepSeek checks model IDs via authenticated
 `GET /models` and uses `POST /chat/completions` with thinking disabled.
-The helper requests a concise plain-text answer. It keeps replies in memory
+For fill-in questions the helper labels each field with a zero-based
+`[blank:N]` marker and requests a sparse JSON object such as
+`{"answers":{"0":"first","2":"third"}}`. Only valid field IDs with nonempty
+string values produce suggestions. Other question types request a minimal answer
+without explanations and letters only
+for choice questions (A, B, … in option order). It keeps replies in memory
 for the current player and shows the answer or a request error while the
-pointer is over the question and Shift is held. The helper leaves answer
-controls untouched.
+pointer is over the question and Shift is held. Fill-in suggestions temporarily
+replace length hints only in empty fields with a corresponding answer.
+Other replies appear inline beside the prompt. Cached suggestions ignore
+selection markers when comparing question text. Both use `eeEtestHintOpacity`
+(10–100%, default 35%). Previewing never changes answer values.
 
 ## Settings and storage
 

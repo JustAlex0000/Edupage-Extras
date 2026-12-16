@@ -221,6 +221,7 @@ test("test copying is opt-in while its child preferences default on", () => {
     { ...resolvePreferences({}) },
     {
       inputLengthEnabled: false,
+      useLengthPlaceholder: false,
       copyEnabled: false,
       archiveEnabled: false,
       questionButtons: true,
@@ -244,6 +245,7 @@ test("test copying is opt-in while its child preferences default on", () => {
       copyEnabled: false,
       archiveEnabled: false,
       inputLengthEnabled: false,
+      useLengthPlaceholder: false,
       questionButtons: false,
       wholeTestButton: true,
       selectedAnswers: true,
@@ -258,6 +260,7 @@ test("test copying is opt-in while its child preferences default on", () => {
   );
   assert.equal(resolvePreferences({ eeEtestCopyEnabled: true }).copyEnabled, true);
   assert.equal(resolvePreferences({ eeEtestInputLengthEnabled: true }).inputLengthEnabled, true);
+  assert.equal(resolvePreferences({ eeEtestInputLengthMode: "placeholder" }).useLengthPlaceholder, true);
   assert.equal(resolvePreferences({ eeAiQuestionHelperEnabled: true }).aiHelper, true);
   assert.equal(resolvePreferences({ eeAiAnswerMode: "hotkeys" }).aiAnswerMode, "hotkeys");
   assert.equal(resolvePreferences({ eeAiAnswerMode: "unexpected" }).aiAnswerMode, "buttons");
@@ -379,7 +382,7 @@ test("the individual helper stores replies before automatic filling can run", ()
   const source = fs.readFileSync(path.join(__dirname, "..", "scripts", "etest-enhancer.js"), "utf8");
   assert.match(source, /if \(!request\.queue\) \{\s*request\.outcome = storeAiHelperReply\(content, response, runtimeError\);\s*return;/);
   assert.match(source, /if \(shiftHeld && content\.matches\(":hover"\)\) showAiAnswer\(content\)/);
-  assert.match(source, /if \(event\.key === "Shift" && !event\.shiftKey\) resetAiAnswerPreview\(\)/);
+  assert.match(source, /if \(event\.key === "Shift" && !event\.shiftKey\) resetAiAnswerPreview\(true\)/);
 });
 
 test("AI only auto-orders untouched sortable questions", () => {

@@ -9,6 +9,7 @@
   const isEtestPage = () => /^\/elearning(?:\/|$)/i.test(window.location.pathname);
 
   const ETEST_INPUT_LENGTH_KEY = "eeEtestInputLengthEnabled";
+  const INPUT_LENGTH_MODE_KEY = "eeEtestInputLengthMode";
   const ETEST_COPY_KEY = "eeEtestCopyEnabled";
   const ARCHIVE_ENABLED_KEY = "eeTestArchiveEnabled";
   const ETEST_QUESTION_BUTTONS_KEY = "eeEtestQuestionButtonsEnabled";
@@ -60,6 +61,7 @@
   const ANSWER_INPUT_TYPES = new Set([...BLANK_INPUT_TYPES].filter((type) => type !== "password"));
 
   let etestInputLengthEnabled = false;
+  let useLengthPlaceholder = false;
   const inputLengthTitles = new Map();
   let inputLengthTooltip = null;
   let inputLengthTooltipOwner = null;
@@ -78,6 +80,7 @@
   }
 
   function showInputLengthTooltip(input) {
+    if (useLengthPlaceholder || lengthOnly) return;
     hideInputLengthTooltip();
     const entry = inputLengthTitles.get(input);
     if (!entry || !document.body) return;
@@ -108,7 +111,13 @@
   let aiAnswerMode = "buttons";
   let aiHelperReplies = new WeakMap();
   let aiAnswerPreview = null;
+  const HINT_OPACITY_KEY = "eeEtestHintOpacity";
+  let hintOpacity = 35;
+  const activePlaceholders = new Map();
   let shiftHeld = false;
+  let lengthOnly = false;
+  let lastShiftTime = -Infinity;
+  let lastShiftQuestion = null;
   let aiFillDelaySeconds = 0;
   let aiSequentialFillEnabled = false;
   let aiFillStepSeconds = 0.5;
@@ -274,9 +283,9 @@
     }
   }
 
-  function serializeChildren(node, includeImages) {
+  function serializeChildren(node, includeImages, fieldIds) {
     return Array.from(node.childNodes || []).reduce((result, child) => {
-      const serialized = serializeNode(child, includeImages);
+      const serialized = serializeNode(child, includeImages, fieldIds);
       result.plain += serialized.plain;
       result.html += serialized.html;
       return result;
@@ -317,7 +326,7 @@
     return Array.from(node.childNodes || []).map(readableMath).join("");
   }
 
-  function serializeNode(node, includeImages) {
+  function serializeNode(node, includeImages, fieldIds) {
     if (!node) return { plain: "", html: "" };
     if (node.nodeType === 3) {
       return { plain: node.nodeValue || "", html: escapeHtml(node.nodeValue || "") };
@@ -338,6 +347,7 @@
       const label = `[${choices.join(" / ")}]`;
       return { plain: label, html: `<span>${escapeHtml(label)}</span>` };
     }
+    if (fieldIds?.has(node)) return { plain: `[blank:${fieldIds.get(node)}]`, html: "" };
     if (tagName === "TEXTAREA") {
       return { plain: BLANK_MARKER, html: `<span>${BLANK_MARKER}</span>` };
     }
@@ -382,14 +392,14 @@
 
     if (tagName === "TR") {
       const cells = Array.from(node.childNodes || []).filter((child) => ["TD", "TH"].includes(child.tagName));
-      const values = cells.map((cell) => serializeChildren(cell, includeImages));
+      const values = cells.map((cell) => serializeChildren(cell, includeImages, fieldIds));
       return {
         plain: `${values.map((value) => normalizeStructuredText(value.plain).replace(/\n+/g, " ")).join("\t")}\n`,
         html: `<tr>${values.map((value, index) => `<${cells[index].tagName.toLowerCase()}>${value.html}</${cells[index].tagName.toLowerCase()}>`).join("")}</tr>`,
       };
     }
 
-    const children = serializeChildren(node, includeImages);
+    const children = serializeChildren(node, includeImages, fieldIds);
     if (hasClass(node, "etest-answer-num")) {
       return { plain: `${children.plain} `, html: `${children.html} ` };
     }
@@ -526,6 +536,15 @@
     return BLANK_INPUT_TYPES.has(String(control?.type || "").toLowerCase());
   }
 
+  function blankFields(content) {
+    return Array.from(content.querySelectorAll("textarea, input")).filter(isBlankControl);
+  }
+
+  function indexedQuestionBody(content) {
+    const ids = new Map(blankFields(content).map((field, index) => [field, index]));
+    return normalizeStructuredText(serializeNode(content, false, ids).plain);
+  }
+
   function getQuestionInteractionData(content, type) {
     if (!content || typeof content.querySelectorAll !== "function") return {};
     const interactionData = {};
@@ -547,9 +566,7 @@
         .filter((choices) => choices.length);
     }
     if (type === "fill-in" || type === "mixed") {
-      interactionData.blanks = Array.from(content.querySelectorAll("textarea, input"))
-        .filter(isBlankControl)
-        .length;
+      interactionData.blanks = blankFields(content).length;
     }
     if (type === "matching") {
       interactionData.pairs = Array.from(content.querySelectorAll(".etest-pair-item"))
@@ -1194,44 +1211,114 @@
     });
   }
 
+  function syncPlaceholders(hints) {
+    for (const [input, entry] of activePlaceholders) {
+      if (hints.has(input)) continue;
+      if (input.getAttribute("placeholder") === entry.hint) {
+        if (entry.original === null) input.removeAttribute("placeholder");
+        else input.setAttribute("placeholder", entry.original);
+      }
+      input.classList.remove("ee-etest-hint");
+      input.style.removeProperty("--ee-etest-hint-opacity");
+      activePlaceholders.delete(input);
+    }
+    for (const [input, hint] of hints) {
+      const current = input.getAttribute("placeholder");
+      const entry = activePlaceholders.get(input);
+      const original = entry && current === entry.hint ? entry.original : current;
+      activePlaceholders.set(input, { original, hint });
+      if (current !== hint) input.setAttribute("placeholder", hint);
+      if (!input.classList.contains("ee-etest-hint")) input.classList.add("ee-etest-hint");
+      setHintOpacity(input);
+    }
+  }
+
+  function setHintOpacity(element) {
+    const value = String(hintOpacity / 100);
+    if (element.style.getPropertyValue("--ee-etest-hint-opacity") !== value) {
+      element.style.setProperty("--ee-etest-hint-opacity", value);
+    }
+  }
+
   function hideAiAnswer() {
     aiAnswerPreview?.remove();
     aiAnswerPreview = null;
+    syncPlaceholders(new Map());
+  }
+
+  function helperQuestionIdentity(content) {
+    const body = normalizeStructuredText(serializeNode(content, false).plain
+      .replaceAll(` ${SELECTED_MARKER_TOKEN}`, ""));
+    return getQuestionIdentity(content, 0, body) + "\n" + body;
   }
 
   function showAiAnswer(content) {
-    const reply = aiHelperEnabled && content && aiHelperReplies.get(content);
-    if (!reply || !content.isConnected || !isEtestPage()) {
-      hideAiAnswer();
-      return;
+    if (!content?.isConnected || !isEtestPage()) return hideAiAnswer();
+    const hints = new Map();
+    const showLengths = lengthOnly && etestInputLengthEnabled && content.querySelector(".etest-answer-input-field");
+    if ((useLengthPlaceholder || showLengths) && etestInputLengthEnabled) {
+      inputLengthTitles.forEach(({ count }, input) => {
+        if (!input.value && input.closest(QUESTION_CONTENT) === content) hints.set(input, `(${count})`);
+      });
     }
-    if (aiAnswerPreview?.parentElement === content) return;
-    hideAiAnswer();
-    if (buildQuestionModel(content).identity !== reply.identity) return;
-    aiAnswerPreview = document.createElement("span");
-    aiAnswerPreview.className = AI_ANSWER_CLASS;
-    aiAnswerPreview.textContent = reply.text;
-    content.appendChild(aiAnswerPreview);
+    const reply = !showLengths && aiHelperEnabled && aiHelperReplies.get(content);
+    let inline = "";
+    if (reply && helperQuestionIdentity(content) === reply.identity) {
+      if (reply.answers) {
+        const other = [];
+        blankFields(content).forEach((field, index) => {
+          const answer = reply.answers[index];
+          if (field.value || !answer) return;
+          if (field.matches("textarea, input:is([type=text], [type=number], [type=email], [type=search], [type=tel], [type=url], :not([type]))")) hints.set(field, answer);
+          else other.push(`${index + 1}. ${answer}`);
+        });
+        inline = other.join(", ");
+      } else {
+        inline = reply.text || getMessage("aiSuggestionFailed", "Could not get a suggestion. Check AI settings and try again.");
+      }
+    }
+    syncPlaceholders(hints);
+    if (!inline || !content.contains(aiAnswerPreview)) {
+      aiAnswerPreview?.remove();
+      aiAnswerPreview = null;
+    }
+    if (!inline) return;
+    if (!aiAnswerPreview) {
+      aiAnswerPreview = document.createElement("span");
+      aiAnswerPreview.className = AI_ANSWER_CLASS;
+      const prompt = content.querySelector(".etest-question-text, .etest-question-body, p");
+      (prompt || content).appendChild(aiAnswerPreview);
+    }
+    if (aiAnswerPreview.textContent !== inline) aiAnswerPreview.textContent = inline;
+    setHintOpacity(aiAnswerPreview);
   }
 
   function storeAiHelperReply(content, response, runtimeError) {
-    const answer = !runtimeError && response?.ok && response.suggestion?.answer;
+    const suggestion = !runtimeError && response?.ok ? response.suggestion : null;
     aiHelperReplies.set(content, {
-      identity: buildQuestionModel(content).identity,
-      text: answer || getMessage("aiSuggestionFailed", "Could not get a suggestion. Check AI settings and try again."),
+      identity: helperQuestionIdentity(content),
+      answers: suggestion?.answers,
+      text: suggestion?.answer,
     });
     if (shiftHeld && content.matches(":hover")) showAiAnswer(content);
-    return answer ? "received" : "error";
+    return suggestion?.answers || suggestion?.answer ? "received" : "error";
   }
 
   function updateAiAnswerOnPointer(event) {
     shiftHeld = event.shiftKey;
+    const target = event.type === "pointerout" ? event.relatedTarget : event.target;
+    const question = target?.closest?.(QUESTION_CONTENT);
     if (!shiftHeld) hideAiAnswer();
-    else showAiAnswer((event.type === "pointerout" ? event.relatedTarget : event.target)?.closest?.(QUESTION_CONTENT));
+    else showAiAnswer(question);
   }
 
-  function resetAiAnswerPreview() {
+  function resetAiAnswerPreview(keepTap = false) {
     shiftHeld = false;
+    lengthOnly = false;
+    if (keepTap !== true) {
+      lastShiftQuestion = null;
+      lastShiftTime = -Infinity;
+    }
     hideAiAnswer();
   }
 
@@ -1384,7 +1471,7 @@
     lastAiQuestionContent = content;
     if (!options.queue) {
       aiHelperReplies.delete(content);
-      if (aiAnswerPreview?.parentElement === content) hideAiAnswer();
+      if (shiftHeld && content.matches(":hover")) showAiAnswer(content);
     }
     content.dataset.eeAiRequestPending = "true";
     const { button, icon, status } = buttonState || {};
@@ -1405,7 +1492,8 @@
       type: "ee-ai-question-suggestion",
       ...(options.queue ? { mode: "loaded-test" } : {}),
       question: {
-        plainBody: model.plainBody.replaceAll(SELECTED_MARKER_TOKEN, ""),
+        plainBody: !options.queue && model.type === "fill-in"
+          ? indexedQuestionBody(content) : model.plainBody.replaceAll(SELECTED_MARKER_TOKEN, ""),
         type: model.type,
         interactionData: model.interactionData,
         currentAnswers: model.answers,
@@ -1531,16 +1619,18 @@
       }
       .${COPY_BTN_CLASS}:active, .${AI_BTN_CLASS}:active { transform: scale(0.97); }
       .${AI_BTN_CLASS}:disabled { cursor: wait; opacity: 0.62; }
+      .ee-etest-hint::placeholder {
+        color: currentColor !important;
+        opacity: var(--ee-etest-hint-opacity) !important;
+      }
       .${AI_ANSWER_CLASS} {
-        display: block;
-        color: var(--ee-text-muted, #667085);
-        font-size: 0.8em;
-        line-height: 1.4;
-        margin-block-start: 0.35em;
-        max-width: 70ch;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
+        position: absolute;
+        margin-inline-start: .55em;
+        font-size: .8em;
+        font-weight: normal;
+        opacity: var(--ee-etest-hint-opacity);
         pointer-events: none;
+        user-select: none;
       }
       .ee-etest-copy-status {
         clip: rect(0 0 0 0);
@@ -1562,6 +1652,7 @@
   function removeButtons() {
     document.querySelectorAll(`.${COPY_BTN_CLASS}, .${COPY_ALL_BTN_CLASS}, .${AI_BTN_CLASS}`).forEach((element) => element.remove());
   }
+
 
   function ensureInputLength() {
     const restoreTitle = (input, entry) => {
@@ -1607,18 +1698,23 @@
         input.addEventListener("blur", entry.hide);
       }
       const entry = inputLengthTitles.get(input);
+      entry.count = count;
       entry.label = getMessage("etestInputLengthTitle", `${count} znakov`, [String(count)]);
       input.removeAttribute("title");
       if (inputLengthTooltipOwner === input && inputLengthTooltip.textContent !== entry.label) {
         inputLengthTooltip.textContent = entry.label;
       }
     });
+    if (useLengthPlaceholder && inputLengthTooltip) hideInputLengthTooltip();
   }
 
   function ensureButtons() {
     ensureInputLength();
     refreshTestScope();
-    if (!aiAnswerPreview?.isConnected || !isEtestPage()) hideAiAnswer();
+    if (etestInputLengthEnabled) ensureStyles();
+    if (shiftHeld && (aiHelperEnabled || (etestInputLengthEnabled && (useLengthPlaceholder || lengthOnly)))) {
+      showAiAnswer(document.querySelector(`${QUESTION_CONTENT}:hover`));
+    } else hideAiAnswer();
     document.querySelectorAll(`.${AI_ANSWER_CLASS}`).forEach((preview) => {
       if (preview !== aiAnswerPreview) preview.remove();
     });
@@ -1758,15 +1854,26 @@
     window.addEventListener("scroll", wakeAiQueue, true);
     document.addEventListener("focusin", rememberAiQuestion, true);
     document.addEventListener("pointerdown", rememberAiQuestion, true);
+    document.addEventListener("input", (event) => {
+      if (!shiftHeld) return;
+      const question = event.target.closest?.(QUESTION_CONTENT);
+      if (question?.matches(":hover")) showAiAnswer(question);
+    }, true);
     document.addEventListener("pointerover", updateAiAnswerOnPointer, true);
     document.addEventListener("pointerout", updateAiAnswerOnPointer, true);
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Shift" || event.repeat) return;
       shiftHeld = true;
-      showAiAnswer(Array.from(document.querySelectorAll(`${QUESTION_CONTENT}:hover`)).pop());
+      const question = Array.from(document.querySelectorAll(`${QUESTION_CONTENT}:hover`)).pop();
+      lengthOnly = etestInputLengthEnabled && !!question && question === lastShiftQuestion
+        && event.timeStamp - lastShiftTime <= 350;
+      lastShiftTime = lengthOnly ? -Infinity : event.timeStamp;
+      lastShiftQuestion = lengthOnly ? null : question;
+      if (lengthOnly) hideInputLengthTooltip();
+      showAiAnswer(question);
     }, true);
     document.addEventListener("keyup", (event) => {
-      if (event.key === "Shift" && !event.shiftKey) resetAiAnswerPreview();
+      if (event.key === "Shift" && !event.shiftKey) resetAiAnswerPreview(true);
     }, true);
     window.addEventListener("blur", resetAiAnswerPreview);
     window.addEventListener("pagehide", resetAiAnswerPreview);
@@ -1787,6 +1894,7 @@
   function resolvePreferences(values = {}) {
     return {
       inputLengthEnabled: values[ETEST_INPUT_LENGTH_KEY] === true,
+      useLengthPlaceholder: values[INPUT_LENGTH_MODE_KEY] === "placeholder",
       copyEnabled: values[ETEST_COPY_KEY] === true,
       archiveEnabled: values[ARCHIVE_ENABLED_KEY] === true,
       questionButtons: values[ETEST_QUESTION_BUTTONS_KEY] !== false,
@@ -1804,9 +1912,15 @@
     };
   }
 
+  function resolveHintOpacity(value) {
+    return Number.isFinite(value) ? Math.min(100, Math.max(10, value)) : 35;
+  }
+
   function initStorage() {
     const keys = [
       ETEST_INPUT_LENGTH_KEY,
+      INPUT_LENGTH_MODE_KEY,
+      HINT_OPACITY_KEY,
       ETEST_COPY_KEY,
       ARCHIVE_ENABLED_KEY,
       ETEST_QUESTION_BUTTONS_KEY,
@@ -1823,6 +1937,8 @@
     chrome.storage.local.get(keys, (result) => {
       const preferences = resolvePreferences({ ...result, ...preferenceOverrides });
       etestInputLengthEnabled = preferences.inputLengthEnabled;
+      useLengthPlaceholder = preferences.useLengthPlaceholder;
+      hintOpacity = resolveHintOpacity({ ...result, ...preferenceOverrides }[HINT_OPACITY_KEY]);
       etestCopyEnabled = preferences.copyEnabled;
       archiveEnabled = preferences.archiveEnabled;
       questionButtonsEnabled = preferences.questionButtons;
@@ -1843,6 +1959,8 @@
       if (area !== "local") return;
       for (const key of keys) if (changes[key]) preferenceOverrides[key] = changes[key].newValue;
       if (changes[ETEST_INPUT_LENGTH_KEY]) etestInputLengthEnabled = changes[ETEST_INPUT_LENGTH_KEY].newValue === true;
+      if (changes[INPUT_LENGTH_MODE_KEY]) useLengthPlaceholder = changes[INPUT_LENGTH_MODE_KEY].newValue === "placeholder";
+      if (changes[HINT_OPACITY_KEY]) hintOpacity = resolveHintOpacity(changes[HINT_OPACITY_KEY].newValue);
       if (changes[ETEST_COPY_KEY]) etestCopyEnabled = changes[ETEST_COPY_KEY].newValue === true;
       if (changes[ARCHIVE_ENABLED_KEY]) {
         archiveEnabled = changes[ARCHIVE_ENABLED_KEY].newValue === true;
@@ -1949,6 +2067,9 @@
   });
 
   function init() {
+    EE.i18n?.subscribe?.(() => {
+      if (shiftHeld && aiHelperEnabled) showAiAnswer(document.querySelector(`${QUESTION_CONTENT}:hover`));
+    });
     // Reloading an extension invalidates old handlers, but their DOM can remain.
     // This runs once per attachment; repeated injection exits at the guard above.
     removeButtons();

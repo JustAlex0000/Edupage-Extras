@@ -31,6 +31,16 @@ stats and timetable comparisons. Pick what you need in Settings.
 
 ### eTest
 
+- **Show answer length** (experimental) estimates character counts from field
+  widths. Choose **Tooltip** for hover or focus, or **Placeholder** to see
+  counts like `(2)` in empty fields while holding Shift over a question.
+- **Hint opacity** adjusts the visibility of length placeholders and experimental
+  AI suggestions (default 35%). After requesting a suggestion, hold Shift over
+  the question to see choice letters beside it or answers in empty fields.
+  If the model skips a field, later suggestions keep their original positions.
+  With **Show answer length** enabled, tap Shift twice quickly over the same
+  question and hold the second press to see counts instead of suggestions.
+
 - View question count, secure window, and visibility settings on open eTest
   assignments with the opt-in Test Assignment Info switch.
 

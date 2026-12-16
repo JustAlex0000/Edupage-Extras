@@ -178,6 +178,7 @@ const GRADES_EXPORT_KEY = "eeGradesExportEnabled";
 const GRADES_WEIGHTS_KEY = "eeGradesWeightsEnabled";
 const TIMETABLE_EXPORT_KEY = "eeTimetableExportEnabled";
 const ETEST_INPUT_LENGTH_KEY = "eeEtestInputLengthEnabled";
+const INPUT_LENGTH_MODE_KEY = "eeEtestInputLengthMode";
 const ETEST_COPY_KEY = "eeEtestCopyEnabled";
 const ETEST_RESULTS_KEY = "eeEtestResultsEnabled";
 const ETEST_ASSIGNMENT_INFO_KEY = "eeEtestAssignmentInfoEnabled";
@@ -1529,11 +1530,35 @@ if (etestAssignmentInfoToggle) {
 	});
 }
 
+const hintOpacity = document.getElementById("EtestHintOpacity");
+if (hintOpacity) {
+	const output = document.getElementById("EtestHintOpacityValue");
+	function displayOpacity() {
+		output.value = hintOpacity.value + "%";
+		hintOpacity.setAttribute("aria-valuetext", output.value);
+	}
+	chrome.storage.local.get("eeEtestHintOpacity", ({ eeEtestHintOpacity }) => {
+		hintOpacity.value = Number.isFinite(eeEtestHintOpacity) ? eeEtestHintOpacity : 35;
+		displayOpacity();
+	});
+	hintOpacity.addEventListener("input", displayOpacity);
+	hintOpacity.addEventListener("change", () => {
+		chrome.storage.local.set({ eeEtestHintOpacity: hintOpacity.valueAsNumber });
+	});
+}
+
 if (etestInputLengthToggle) {
-	chrome.storage.local.get([ETEST_INPUT_LENGTH_KEY], (result) => {
+	const mode = document.getElementById("EtestInputLengthModeSelect");
+	chrome.storage.local.get([ETEST_INPUT_LENGTH_KEY, INPUT_LENGTH_MODE_KEY], (result) => {
 		etestInputLengthToggle.checked = result[ETEST_INPUT_LENGTH_KEY] === true;
+		mode.value = result[INPUT_LENGTH_MODE_KEY] === "placeholder" ? "placeholder" : "tooltip";
+		mode.disabled = !etestInputLengthToggle.checked;
+	});
+	mode.addEventListener("change", () => {
+		chrome.storage.local.set({ [INPUT_LENGTH_MODE_KEY]: mode.value });
 	});
 	etestInputLengthToggle.addEventListener("change", () => {
+		mode.disabled = !etestInputLengthToggle.checked;
 		chrome.storage.local.set({ [ETEST_INPUT_LENGTH_KEY]: etestInputLengthToggle.checked });
 	});
 }

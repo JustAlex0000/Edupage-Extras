@@ -1277,6 +1277,8 @@ test("DeepSeek verifies the selected model and requests plain-text suggestions f
   assert.deepEqual(body.thinking, { type: "disabled" });
   assert.equal(body.response_format, undefined);
   assert.match(body.messages[0].content, /concise plain text/);
+  assert.match(body.messages[0].content, /shortest correct answer.*No explanation/);
+  assert.match(body.messages[0].content, /only the correct uppercase letter.*A for the first.*A,C/);
   assert.doesNotMatch(body.messages[0].content, /Return one JSON object/);
 
   delete state.eeAiApiKeyDeepseek;
@@ -1306,6 +1308,24 @@ test("reference notes add input only when enabled; local fill settings never alt
   state.eeAiContextText = "x".repeat(20001);
   await assert.rejects(api.requestAiQuestionSuggestion(question), /20,000/);
   assert.equal(bodies.length, 3);
+});
+
+test("individual fill-in suggestions preserve sparse IDs and reject unkeyed responses", async () => {
+  const state = { eeAiQuestionHelperEnabled: true, eeAiProvider: "ollama", eeAiModel: "synthetic" };
+  let content = '{"answers":{"2":"third","0":"first","1":null,"3":"outside","01":"bad"}}';
+  const api = loadBackgroundInternals(state, { fetch: async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.format, "json");
+    assert.match(body.messages[0].content, /Omit unknown answers without renumbering/);
+    return { ok: true, text: async () => JSON.stringify({ message: { content } }) };
+  } });
+  const question = { plainBody: "Complete [blank:0] [blank:1] [blank:2]", type: "fill-in", interactionData: { blanks: 3 } };
+  const result = await api.requestAiQuestionSuggestion(question);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { answers: { 0: "first", 2: "third" } });
+  content = '{"answers":["first","third"]}';
+  await assert.rejects(api.requestAiQuestionSuggestion(question), /field ID/);
+  content = '{"answers":{"5":"outside"}}';
+  await assert.rejects(api.requestAiQuestionSuggestion(question), /No valid field answers/);
 });
 
 test("automatic filling requires its own opt-in and retains a structured provider response", async () => {
