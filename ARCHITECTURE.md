@@ -294,10 +294,11 @@ switching providers preserves each configuration. OpenAI, Gemini, NVIDIA, OpenRo
 use fixed optional origins requested from the Connection action; Ollama and LM
 Studio are loopback-only local endpoints. Gemini keys are sent in a request
 header, never in the URL. DeepSeek checks model IDs via authenticated
-`GET /models` and requests JSON via `POST /chat/completions` with thinking
-disabled to reserve the output budget for the suggestion. Suggestions never
-submit an answer; the visual fallback is separately opt-in, while live provider and complex eTest interaction
-coverage still need manual testing.
+`GET /models` and uses `POST /chat/completions` with thinking disabled.
+The helper requests a concise plain-text answer. It keeps replies in memory
+for the current player and shows the answer or a request error while the
+pointer is over the question and Shift is held. The helper leaves answer
+controls untouched.
 
 ## Settings and storage
 
@@ -412,7 +413,7 @@ dark mode. Ownership remains labelled; overlap tracks and actual times are uncha
 ## AI fill timing and reference text
 
 `eeAiFillDelaySeconds` is bounded to 0–60 (default 0), and
-`eeAiSequentialFillEnabled` defaults false. The content helper keeps requests
+`eeAiSequentialFillEnabled` defaults false. Automatic test filling keeps requests
 pending through filling, using one cancelable timeout and an expected question
 snapshot after each own mutation. Before every action it rechecks player,
 route, model/answers, generation and connectivity. Escape, trusted edits,
@@ -425,8 +426,8 @@ clicked/focused/single-question fallback. Copy targeting is unchanged.
 Sequential mode applies fields, choices, dropdowns and ordering moves locally
 with `eeAiFillStepSeconds` (0.1–10, default 0.5) between steps. Matching keeps the full validated permutation and
 stable original pair IDs in the existing MAIN bridge, accepting monotonic local
-step indexes. The API request/response schema and provider-call count are
-unchanged. No test navigation or automatic submission is added.
+step indexes. Automatic test filling uses a structured provider response and does
+not navigate or submit the test.
 
 `menu/ai-fill-settings.js` owns the timing and notes controls. Context uses
 `eeAiContextEnabled` (default false) and `eeAiContextText` (up to 20,000 UTF-16

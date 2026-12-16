@@ -99,9 +99,7 @@ const etestImageExportInput = document.getElementById("EtestImageExportInput");
 const etestImageExportButton = document.getElementById("EtestImageExportButton");
 const aiQuestionHelperToggle = document.getElementById("AiQuestionHelperCheckbox");
 const aiQuestionHelperSettings = document.getElementById("AiQuestionHelperSettings");
-const aiHelperMessagesToggle = document.getElementById("AiHelperMessagesCheckbox");
 const aiAnswerModeSelect = document.getElementById("AiAnswerModeSelect");
-const aiVisualFallbackToggle = document.getElementById("AiVisualFallbackCheckbox");
 const aiProviderSelect = document.getElementById("AiProviderSelect");
 const aiEndpointRow = document.getElementById("AiEndpointRow");
 const aiEndpointInput = document.getElementById("AiEndpointInput");
@@ -188,9 +186,7 @@ const ETEST_WHOLE_TEST_BUTTON_KEY = "eeEtestWholeTestButtonEnabled";
 const ETEST_INCLUDE_ANSWERS_KEY = "eeEtestIncludeAnswers";
 const ETEST_INCLUDE_IMAGES_KEY = "eeEtestIncludeImages";
 const AI_HELPER_ENABLED_KEY = "eeAiQuestionHelperEnabled";
-const AI_HELPER_MESSAGES_KEY = "eeAiHelperMessagesEnabled";
 const AI_ANSWER_MODE_KEY = "eeAiAnswerMode";
-const AI_VISUAL_FALLBACK_KEY = "eeAiVisualFallbackEnabled";
 const AI_PROVIDER_KEY = "eeAiProvider";
 const AI_ENDPOINT_KEY = "eeAiEndpoint";
 const AI_MODEL_KEY = "eeAiModel";
@@ -450,7 +446,6 @@ function updateDependentControls() {
 	if (aiQuestionHelperSettings) aiQuestionHelperSettings.hidden = !aiEnabled;
 	const aiAnswerMode = aiAnswerModeSelect?.value || "buttons";
 	if (aiAnswerModeSelect) aiAnswerModeSelect.disabled = aiQuestionHelperToggle?.checked !== true;
-	if (aiVisualFallbackToggle) aiVisualFallbackToggle.disabled = aiQuestionHelperToggle?.checked !== true;
 	if (openAiShortcutSettingsButton) openAiShortcutSettingsButton.hidden = aiQuestionHelperToggle?.checked !== true || aiAnswerMode === "buttons";
 	const aiProvider = aiProviderSelect?.value || "ollama";
 	if (aiEndpointRow) aiEndpointRow.hidden = !aiEnabled || AI_CLOUD_PROVIDERS.has(aiProvider);
@@ -1310,9 +1305,7 @@ function currentAiSettings() {
 
 	return {
 		[AI_HELPER_ENABLED_KEY]: aiQuestionHelperToggle?.checked === true,
-		[AI_HELPER_MESSAGES_KEY]: aiHelperMessagesToggle?.checked === true,
 		[AI_ANSWER_MODE_KEY]: aiAnswerModeSelect?.value || "buttons",
-		[AI_VISUAL_FALLBACK_KEY]: aiVisualFallbackToggle?.checked === true,
 		[AI_PROVIDER_KEY]: provider,
 		[AI_ENDPOINT_KEY]: endpoint,
 		[AI_MODEL_KEY]: model,
@@ -1600,9 +1593,7 @@ if (etestIncludeImagesToggle) {
 
 const ALL_AI_STORAGE_KEYS = [
 	AI_HELPER_ENABLED_KEY,
-	AI_HELPER_MESSAGES_KEY,
 	AI_ANSWER_MODE_KEY,
-	AI_VISUAL_FALLBACK_KEY,
 	AI_PROVIDER_KEY,
 	AI_ENDPOINT_KEY,
 	AI_MODEL_KEY,
@@ -1676,13 +1667,11 @@ if (aiQuestionHelperToggle) {
 			? result[AI_PROVIDER_KEY]
 			: "ollama";
 		aiQuestionHelperToggle.checked = result[AI_HELPER_ENABLED_KEY] === true;
-		if (aiHelperMessagesToggle) aiHelperMessagesToggle.checked = result[AI_HELPER_MESSAGES_KEY] === true;
 		if (aiAnswerModeSelect) {
 			aiAnswerModeSelect.value = ["buttons", "hotkeys", "both"].includes(result[AI_ANSWER_MODE_KEY])
 				? result[AI_ANSWER_MODE_KEY]
 				: "buttons";
 		}
-		if (aiVisualFallbackToggle) aiVisualFallbackToggle.checked = result[AI_VISUAL_FALLBACK_KEY] === true;
 		applyProviderToUi(provider, result);
 		updateDependentControls();
 	});
@@ -1693,17 +1682,9 @@ if (aiQuestionHelperToggle) {
 	});
 }
 
-aiHelperMessagesToggle?.addEventListener("change", () => {
-	saveAiSettings();
-});
-
 aiAnswerModeSelect?.addEventListener("change", () => {
 	saveAiSettings();
 	updateDependentControls();
-});
-
-aiVisualFallbackToggle?.addEventListener("change", () => {
-	saveAiSettings();
 });
 
 aiProviderSelect?.addEventListener("change", () => {

@@ -1230,7 +1230,7 @@ test("current OpenAI and Gemini models use their supported lowest reasoning leve
   }
 });
 
-test("DeepSeek verifies the selected model and requests structured suggestions from its fixed origin", async () => {
+test("DeepSeek verifies the selected model and requests plain-text suggestions from its fixed origin", async () => {
   const state = {
     eeAiQuestionHelperEnabled: true,
     eeAiProvider: "deepseek",
@@ -1245,7 +1245,7 @@ test("DeepSeek verifies the selected model and requests structured suggestions f
       requests.push({ url, options });
       const data = options.method === "GET"
         ? { data: [{ id: "deepseek-flash", name: "DeepSeek V4.1 Flash" }, { id: "deepseek-v4-pro" }] }
-        : { choices: [{ finish_reason: "stop", message: { content: '{"choiceIndexes":[0]}' } }] };
+        : { choices: [{ finish_reason: "stop", message: { content: "A" } }] };
       return { ok: true, text: async () => JSON.stringify(data) };
     },
   }, { listeners });
@@ -1267,7 +1267,7 @@ test("DeepSeek verifies the selected model and requests structured suggestions f
   state.eeAiModelDeepseek = "deepseek-v4-pro";
   const question = { plainBody: "Synthetic choice", type: "choice", interactionData: { options: ["A", "B"] } };
   const suggestion = await api.requestAiQuestionSuggestion(question);
-  assert.equal(suggestion.choiceIndexes[0], 0);
+  assert.equal(suggestion.answer, "A");
   const { url, options } = requests.at(-1);
   assert.equal(url, "https://api.deepseek.com/chat/completions");
   assert.equal(options.method, "POST");
@@ -1275,8 +1275,9 @@ test("DeepSeek verifies the selected model and requests structured suggestions f
   const body = JSON.parse(options.body);
   assert.equal(body.model, "deepseek-v4-pro");
   assert.deepEqual(body.thinking, { type: "disabled" });
-  assert.deepEqual(body.response_format, { type: "json_object" });
-  assert.match(body.messages[0].content, /Return one JSON object/);
+  assert.equal(body.response_format, undefined);
+  assert.match(body.messages[0].content, /concise plain text/);
+  assert.doesNotMatch(body.messages[0].content, /Return one JSON object/);
 
   delete state.eeAiApiKeyDeepseek;
   assert.throws(() => api.resolveAiProviderConfig(state), /DeepSeek API key/);
@@ -1307,7 +1308,7 @@ test("reference notes add input only when enabled; local fill settings never alt
   assert.equal(bodies.length, 3);
 });
 
-test("automatic filling requires its own opt-in and keeps provider requests unchanged", async () => {
+test("automatic filling requires its own opt-in and retains a structured provider response", async () => {
   const state = { eeAiQuestionHelperEnabled: false, eeAiAutoFillEnabled: true, eeAiProvider: "ollama", eeAiModel: "synthetic" };
   const bodies = [];
   const api = loadBackgroundInternals(state, { fetch: async (_url, options) => {
@@ -1318,7 +1319,10 @@ test("automatic filling requires its own opt-in and keeps provider requests unch
   await api.requestAiQuestionSuggestion(question, "loaded-test");
   state.eeAiQuestionHelperEnabled = true;
   await api.requestAiQuestionSuggestion(question);
-  assert.deepEqual(bodies[0], bodies[1]);
+  assert.equal(bodies[0].format, "json");
+  assert.match(bodies[0].messages[0].content, /Return one JSON object/);
+  assert.equal(bodies[1].format, undefined);
+  assert.match(bodies[1].messages[0].content, /concise plain text/);
   state.eeAiAutoFillEnabled = false;
   await assert.rejects(api.requestAiQuestionSuggestion(question, "loaded-test"), /disabled/);
   assert.equal(bodies.length, 2);
