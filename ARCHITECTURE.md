@@ -292,7 +292,7 @@ Questions with an image and no alternative text are skipped before calling the
 text-only provider. Image URLs and image data are excluded from AI messages.
 
 Test Question Helper is experimental and WIP. It is disabled by default and
-sends data only after the student presses its question action. Credentials stay
+sends data only after the student uses the question button or shortcut. Credentials stay
 in extension storage, never in the page, and are isolated per provider so
 switching providers preserves each configuration. OpenAI, Gemini, NVIDIA, OpenRouter, and DeepSeek
 use fixed optional origins requested from the Connection action; Ollama and LM
@@ -302,9 +302,9 @@ header, never in the URL. DeepSeek checks model IDs via authenticated
 For fill-in questions the helper labels each field with a zero-based
 `[blank:N]` marker and requests a sparse JSON object such as
 `{"answers":{"0":"first","2":"third"}}`. Only valid field IDs with nonempty
-string values produce suggestions. Other question types request a minimal answer
-without explanations and letters only
-for choice questions (A, B, … in option order). It keeps replies in memory
+string values produce suggestions. For choice questions the helper requests
+only letters (A, B, … in option order). For other widgets it requests a short
+plain-text answer without explanations. It keeps replies in memory
 for the current player and shows the answer or a request error while the
 pointer is over the question and Shift is held. Fill-in suggestions temporarily
 replace length hints only in empty fields with a corresponding answer.
