@@ -221,6 +221,7 @@ test("test copying is opt-in while its child preferences default on", () => {
     { ...resolvePreferences({}) },
     {
       inputLengthEnabled: false,
+      useLengthPlaceholder: false,
       copyEnabled: false,
       archiveEnabled: false,
       questionButtons: true,
@@ -228,9 +229,7 @@ test("test copying is opt-in while its child preferences default on", () => {
       selectedAnswers: true,
       wholeTestImages: true,
       aiHelper: false,
-      aiHelperMessages: false,
       aiAnswerMode: "buttons",
-      aiVisualFallback: false,
       aiFillDelay: 0,
       aiSequential: false,
       aiStepSeconds: 0.5,
@@ -246,14 +245,13 @@ test("test copying is opt-in while its child preferences default on", () => {
       copyEnabled: false,
       archiveEnabled: false,
       inputLengthEnabled: false,
+      useLengthPlaceholder: false,
       questionButtons: false,
       wholeTestButton: true,
       selectedAnswers: true,
       wholeTestImages: true,
       aiHelper: false,
-      aiHelperMessages: false,
       aiAnswerMode: "buttons",
-      aiVisualFallback: false,
       aiFillDelay: 0,
       aiSequential: false,
       aiStepSeconds: 0.5,
@@ -262,11 +260,10 @@ test("test copying is opt-in while its child preferences default on", () => {
   );
   assert.equal(resolvePreferences({ eeEtestCopyEnabled: true }).copyEnabled, true);
   assert.equal(resolvePreferences({ eeEtestInputLengthEnabled: true }).inputLengthEnabled, true);
+  assert.equal(resolvePreferences({ eeEtestInputLengthMode: "placeholder" }).useLengthPlaceholder, true);
   assert.equal(resolvePreferences({ eeAiQuestionHelperEnabled: true }).aiHelper, true);
-  assert.equal(resolvePreferences({ eeAiHelperMessagesEnabled: true }).aiHelperMessages, true);
   assert.equal(resolvePreferences({ eeAiAnswerMode: "hotkeys" }).aiAnswerMode, "hotkeys");
   assert.equal(resolvePreferences({ eeAiAnswerMode: "unexpected" }).aiAnswerMode, "buttons");
-  assert.equal(resolvePreferences({ eeAiVisualFallbackEnabled: true }).aiVisualFallback, true);
 });
 
 test("mixed question interaction data keeps every supported control type", () => {
@@ -314,7 +311,7 @@ test("AI treats textarea elaborations as one fill-in field", () => {
 
 test("AI fills every untouched multi-field control and Tab accepts a fallback hint", () => {
   const Event = class { constructor(type) { this.type = type; } };
-  const { applyAiAnswer, canApplyAiAnswer, acceptAiSuggestionWithTab } = loadInternals({ Event }).exports;
+  const { applyAiAnswer, canApplyAiAnswer } = loadInternals({ Event }).exports;
   const first = interactiveControl();
   const second = interactiveControl();
   const firstSelect = interactiveControl({
@@ -357,16 +354,6 @@ test("AI fills every untouched multi-field control and Tab accepts a fallback hi
   assert.equal(secondSelect.value, "beta");
   assert.deepEqual(first.events, ["input", "change"]);
 
-  const hinted = interactiveControl();
-  hinted.setAttribute("placeholder", "Original hint");
-  hinted.setAttribute("data-ee-ai-original-placeholder", "Original hint");
-  hinted.setAttribute("data-ee-ai-suggestion", "accepted text");
-  let prevented = false;
-  acceptAiSuggestionWithTab({ key: "Tab", target: hinted, preventDefault() { prevented = true; } });
-  assert.equal(prevented, true);
-  assert.equal(hinted.value, "accepted text");
-  assert.equal(hinted.getAttribute("placeholder"), "Original hint");
-  assert.equal(hinted.getAttribute("data-ee-ai-suggestion"), null);
 });
 
 test("AI updates EduPage's visible dropdown label after selecting an answer", () => {
@@ -391,11 +378,11 @@ test("AI syncs a jQuery UI dropdown through its generated button", () => {
   assert.equal(label.textContent, "Correct answer");
 });
 
-test("AI failures can show a local-only model response for diagnosis", () => {
+test("the individual helper stores replies before automatic filling can run", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "scripts", "etest-enhancer.js"), "utf8");
-  assert.match(source, /function appendAiDebugResponse\(content, responseText\)/);
-  assert.match(source, /appendAiDebugResponse\(content, response\?\.debugResponse\)/);
-  assert.match(source, /Model response \(local only\)/);
+  assert.match(source, /if \(!request\.queue\) \{\s*request\.outcome = storeAiHelperReply\(content, response, runtimeError\);\s*return;/);
+  assert.match(source, /if \(shiftHeld && content\.matches\(":hover"\)\) showAiAnswer\(content\)/);
+  assert.match(source, /if \(event\.key === "Shift" && !event\.shiftKey\) resetAiAnswerPreview\(true\)/);
 });
 
 test("AI only auto-orders untouched sortable questions", () => {

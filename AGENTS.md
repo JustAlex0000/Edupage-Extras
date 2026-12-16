@@ -26,6 +26,9 @@ Edupage Extras is a plain-JavaScript Manifest V3 browser extension. Read
   the shared custom-theme defaults.
 - Test Question Helper is experimental: explicit action only, no automatic
   answer submission, and no provider credentials in page code.
+- Keep Shift previews read-only. Restore native placeholders on dismissal.
+  Match fill-in suggestions by field ID and test a missing middle answer
+  so later suggestions stay in the correct fields.
 - `docs/private/` is local-only. Never commit, quote, package, or widen access
   around its captures or notes.
 

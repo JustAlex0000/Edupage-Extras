@@ -830,7 +830,7 @@
             <div class="setting-row">
               <div>
                 <h3><span data-i18n="aiQuestionHelper">Test Question Helper</span> <span class="setting-tag setting-tag-wip" data-i18n="wipBadge">WIP</span></h3>
-                <p data-i18n="aiQuestionHelperDesc">Add a small suggestion button beside each eTest question. Suggestions can be wrong, so check them before using them.</p>
+                <p data-i18n="aiQuestionHelperDesc">Request a suggestion with the button or shortcut. Hold Shift over the question to see answers in empty fields or letters beside the question.</p>
               </div>
               <div class="setting-row-actions">
                 <button class="secondary-button setting-shortcut-button" id="OpenAiShortcutSettingsButton" type="button" data-i18n="openShortcutSettings" hidden>Open Shortcut Settings</button>
@@ -857,7 +857,7 @@
               </label>
             </div>
             <div class="setting-row">
-              <p data-i18n="eeAiAutoCost">Each unanswered question uses one AI request, plus saved reference text when enabled. Provider configuration and fill timing below are shared with the per-question helper.</p>
+              <p data-i18n="eeAiAutoCost">Each unanswered question uses one AI request, plus saved reference text when enabled.</p>
               <button type="button" class="secondary-button" id="ee-ai-auto-shortcuts" data-i18n="openShortcutSettings">Open Shortcut Settings</button>
             </div>
           </div>
@@ -866,7 +866,7 @@
               <div class="setting-row">
                 <div>
                   <h3 data-i18n="eeAiSharedSettings">Configuration for both AI features</h3>
-                  <p data-i18n="eeAiSharedSettingsDesc">Provider, model, reference text and filling settings below apply to both Test Question Helper and Automatic test filling. Each feature has its own enable switch and shortcut.</p>
+                  <p data-i18n="eeAiSharedSettingsDesc">Both features share the provider, model and reference text. The fill timing applies to automatic test filling.</p>
                 </div>
               </div>
               <div class="setting-row">
@@ -984,7 +984,7 @@
               <div class="setting-row">
                 <div>
                   <h3 data-i18n="eeAiSequentialFill">Fill each question gradually</h3>
-                  <p data-i18n="eeAiSequentialFillDesc">Applies to both Test Question Helper and Automatic test filling. Within each question, fill fields, choices and matching pairs one at a time using the pause below. This does not set the pause between questions.</p>
+                  <p data-i18n="eeAiSequentialFillDesc">When automatic test filling is active, fill each question one step at a time with the pause set below.</p>
                 </div>
                 <label class="switch switch-compact" for="ee-ai-sequential-fill">
                   <input id="ee-ai-sequential-fill" type="checkbox" aria-controls="ee-ai-step-options">
@@ -1021,18 +1021,6 @@
 
               <div class="setting-row">
                 <div>
-                  <h3 data-i18n="aiVisualFallback">Visual suggestion fallback</h3>
-                  <p data-i18n="aiVisualFallbackDesc">When an answer cannot be applied automatically, show the suggestion as highlights, input hints, and order numbers.</p>
-                </div>
-                <label class="switch switch-compact" for="AiVisualFallbackCheckbox">
-                  <input type="checkbox" id="AiVisualFallbackCheckbox">
-                  <span class="switch-track" aria-hidden="true"></span>
-                  <span class="sr-only" data-i18n="toggleAiVisualFallback">Toggle visual suggestion fallback</span>
-                </label>
-              </div>
-
-              <div class="setting-row">
-                <div>
                   <h3 data-i18n="aiConnection">Connection</h3>
                   <p data-i18n="aiConnectionDesc">Save these settings and check that the model is available.</p>
                 </div>
@@ -1040,18 +1028,6 @@
                   <button class="secondary-button" id="AiTestConnectionButton" type="button" data-i18n="aiTestConnection">Test connection</button>
                   <span class="save-status" id="AiConnectionStatus" role="status" aria-live="polite"></span>
                 </div>
-              </div>
-
-              <div class="setting-row">
-                <div>
-                  <h3 data-i18n="aiHelperMessages">Helper messages</h3>
-                  <p data-i18n="aiHelperMessagesDesc">Show suggestion notes and local model responses beneath questions. Request errors are always shown.</p>
-                </div>
-                <label class="switch switch-compact" for="AiHelperMessagesCheckbox">
-                  <input type="checkbox" id="AiHelperMessagesCheckbox">
-                  <span class="switch-track" aria-hidden="true"></span>
-                  <span class="sr-only" data-i18n="toggleAiHelperMessages">Toggle helper messages</span>
-                </label>
               </div>
 
               <div id="ee-ai-log-card">
@@ -1091,14 +1067,31 @@
             <div class="setting-row">
               <div>
                 <h3><span data-i18n="etestInputLength">Show answer length</span> <span class="setting-tag setting-tag-wip" data-i18n="wipBadge">WIP</span></h3>
-                <p data-i18n="etestInputLengthDesc">Shows the estimated answer length on hover, calculated from the input width.</p>
+                <p data-i18n="etestInputLengthDesc">Estimate length from field width. Hover over a field for a tooltip or hold Shift over the question in Placeholder mode. To see counts like (2) instead of an AI suggestion, tap Shift twice quickly and hold the second press.</p>
               </div>
               <div class="setting-row-actions">
+                <label class="select-control" for="EtestInputLengthModeSelect">
+                  <span class="sr-only" data-i18n="etestInputLengthMode">Answer length display mode</span>
+                  <select id="EtestInputLengthModeSelect" disabled>
+                    <option value="tooltip" data-i18n="etestInputLengthTooltip">Tooltip</option>
+                    <option value="placeholder" data-i18n="etestInputLengthPlaceholder">Placeholder</option>
+                  </select>
+                </label>
                 <label class="switch switch-compact" for="EtestInputLengthCheckbox">
                   <input type="checkbox" id="EtestInputLengthCheckbox">
                   <span class="switch-track" aria-hidden="true"></span>
                   <span class="sr-only" data-i18n="toggleEtestInputLength">Toggle test answer length</span>
                 </label>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <h3><label for="EtestHintOpacity" data-i18n="etestHintOpacity">Hint opacity</label></h3>
+                <p data-i18n="etestHintOpacityDesc">Applies to AI suggestions and answer length placeholders.</p>
+              </div>
+              <div class="setting-row-actions">
+                <input id="EtestHintOpacity" type="range" min="10" max="100" step="5" value="35">
+                <output for="EtestHintOpacity" id="EtestHintOpacityValue">35%</output>
               </div>
             </div>
             <div class="setting-row">

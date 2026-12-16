@@ -723,6 +723,12 @@ code {
     justify-items: end;
 }
 
+#EtestHintOpacityValue {
+    min-width: 5ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
 .setting-row-actions {
     display: flex;
     align-items: center;

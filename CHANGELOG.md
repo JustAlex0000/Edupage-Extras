@@ -4,6 +4,16 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## 1.1.13 — 2026-12-16
+
+- In the experimental eTest question helper, hold Shift over a question after
+  requesting a suggestion to see choice letters beside the prompt or answers
+  in empty fields. Skipped fields no longer shift later suggestions.
+- Choose a tooltip or an in-field placeholder for estimated answer lengths.
+  With length estimates enabled, press Shift twice quickly and hold the
+  second press to see counts instead of AI suggestions.
+- Adjust hint opacity in Settings. Request errors follow the extension language.
+
 ## 1.1.12 — 2026-12-15
 
 - Show one overall average on Grades as both a numeric grade and a percentage,
