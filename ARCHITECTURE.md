@@ -102,8 +102,11 @@ origin derived from that checkout's path. When the local manifest includes
 `nativeMessaging`, the settings page sends `{"mode":"clock"}` or
 `{"mode":"normal"}` to `scripts-dev/local-clock.js`. The host changes the
 manifest name between `__MSG_eeClock__` and `__MSG_extName__`. The settings
-page reloads the extension after acknowledgement or reverts the preference
-and shows an error on failure.
+page sets `eeClockRecoveryPending` before contacting the host and commits the
+preference together with clearing that flag after acknowledgement, then reloads.
+On failure it requests the previous name and shows an error. If that request
+also fails, opening Settings retries the saved preference. With the helper
+installed, a toolbar failure leaves that preference intact.
 
 `scripts-dev/package-policy.js` removes the native permission and restores the
 original name in the staged manifest for both browsers. The shipping allowlist

@@ -4,8 +4,12 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
-const id = crypto.createHash("sha256").update(root, "utf16le").digest("hex")
+function extensionId(root) {
+  const normalized = root.replace(/^[a-z](?=:)/, letter => letter.toUpperCase());
+  return crypto.createHash("sha256").update(normalized, "utf16le").digest("hex")
   .slice(0, 32).replace(/./g, digit => String.fromCharCode(97 + parseInt(digit, 16)));
+}
+const id = extensionId(root);
 const host = "org.edupage_extras.clock_" + id;
 const origin = "chrome-extension://" + id + "/";
 const file = path.join(root, "manifest.json");
@@ -19,7 +23,15 @@ function update(raw, mode) {
     return raw.replace(/"permissions":\s*\[/, '"permissions": ["nativeMessaging", ');
   }
   if (mode === "install") return raw;
-  if (mode === "remove") raw = raw.replace(/"nativeMessaging",\s*/, "");
+  if (mode === "remove") {
+    const cleaned = raw.replace(/"nativeMessaging",\s*/, "");
+    if (JSON.parse(cleaned).permissions.includes("nativeMessaging")) {
+      manifest.permissions = manifest.permissions.filter(value => value !== "nativeMessaging");
+      manifest.name = "__MSG_extName__";
+      return JSON.stringify(manifest, null, 2) + "\n";
+    }
+    raw = cleaned;
+  }
   else if (!installed) throw Error("Local integration is disabled");
   return raw.replace(/"name":\s*"__MSG_(extName|eeClock)__"/,
     mode === "clock" ? '"name": "__MSG_eeClock__"' : '"name": "__MSG_extName__"');
@@ -46,10 +58,10 @@ function configure(mode) {
   const key = "HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\" + host;
   if (mode === "remove") {
     write("remove");
-    if (fs.existsSync(config)) {
-      execFileSync("reg.exe", ["delete", key, "/f"]);
-      for (const entry of [config, launcher]) fs.rmSync(entry, { force: true });
-    }
+    // DeleteSubKey ignores an absent key but still reports access errors.
+    execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+      `$ErrorActionPreference = 'Stop'; [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey('${key.slice(5)}', $false)`]);
+    for (const entry of [config, launcher]) fs.rmSync(entry, { force: true });
     return;
   }
   fs.mkdirSync(dir, { recursive: true });
@@ -87,4 +99,4 @@ if (require.main === module) {
   else if (arg === "install" || arg === "remove") configure(arg);
   else throw Error("Use install or remove");
 }
-module.exports = { update };
+module.exports = { update, extensionId };

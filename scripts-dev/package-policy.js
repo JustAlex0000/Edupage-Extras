@@ -17,10 +17,10 @@ function createPackageStaging(prefix) {
       fs.rmSync(path.join(staging, entry), { force: true });
     }
     const file = path.join(staging, "manifest.json");
-    const raw = fs.readFileSync(file, "utf8");
-    if (JSON.parse(raw).permissions.includes("nativeMessaging")) {
-      fs.writeFileSync(file, require("./local-clock").update(raw, "remove"));
-    }
+    const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+    manifest.permissions = manifest.permissions.filter(value => value !== "nativeMessaging");
+    manifest.name = "__MSG_extName__";
+    fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
     return staging;
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });

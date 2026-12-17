@@ -48,7 +48,10 @@ if (chrome.action?.setPopup && chrome.action.setIcon && chrome.action.setTitle &
       try { await applyToolbar(eeStealthMode === true); }
       catch {
         if (eeStealthMode) {
-          await chrome.storage.local.set({ eeStealthMode: false });
+          // The local name and preference must change together through Settings.
+          if (!manifest.permissions?.includes("nativeMessaging")) {
+            await chrome.storage.local.set({ eeStealthMode: false });
+          }
           await applyToolbar(false);
         }
       }
