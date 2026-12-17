@@ -4,6 +4,17 @@ All notable changes to Edupage Extras are documented here. Versions follow
 `package.json` / `manifest.json`. History pre v0.7.0 is only in the git
 log — this file starts at the Firefox-compatibility update.
 
+## Unreleased
+
+- Add **Stealth mode** under Settings → Appearance. It replaces the toolbar
+  icon, tooltip and popup with a clock. Open Settings from the clock to switch
+  back. An optional Windows helper can also rename an unpacked installation.
+- Fix missing Shift previews on multiple-choice and dropdown questions in the
+  experimental eTest helper. Suggestions appear beside the question title.
+  Fill-in suggestions still appear in empty fields.
+- Remove the information banner above eTest results. **Show My Test Answers**
+  still shows your own answers when EduPage has loaded them.
+
 ## 1.1.13 — 2026-12-16
 
 - In the experimental eTest question helper, hold Shift over a question after

@@ -53,7 +53,9 @@ portal. There is no framework or build step during development: the files in
 - `scripts/etest-enhancer.js` owns eTest copying and the experimental question
   helper UI.
 - `scripts/etest-results-bridge.js` passes the opt-in `eeEtestResultsEnabled`
-  preference to `etest-results-main.js` in the page world. The latter wraps
+  preference to `etest-results-main.js` in the page world. The bridge publishes
+  only that boolean through the hidden `ee-etest-results-port` element. It
+  adds no visible content to the results panel. The page script wraps
   only `zobrazovatOtazky` for the signed-in student's loaded results in the
   `l2or3` results view, independently of evaluation status names. Missing result
   rows, other users, and other levels retain native behavior.
@@ -77,6 +79,35 @@ renders new content.
 The manifest script order is deliberate. Keep shared libraries before their
 consumers, grade modules before `grades-bootstrap.js`, and page bridges before
 the script they support.
+
+## Toolbar clock
+
+`menu/stealth-settings.js` stores the default-off `eeStealthMode` preference
+in `chrome.storage.local`. In `scripts/background.js`, `syncToolbar()` queues
+updates at startup and when the preference or extension language changes.
+The background draws the icon with `OffscreenCanvas` and sets the toolbar
+title and popup through `chrome.action`. Disabling the mode restores the
+manifest's icon, name and default popup. The switch stays disabled if the
+required action methods or canvas support are missing.
+
+`menu/clock.html` reads the device's local time and date. `menu/clock.js`
+updates the display at minute boundaries while the popup is open and uses
+`chrome.runtime.openOptionsPage()` to return to Settings. The clock makes
+no network requests and leaves existing page settings and analytics choices
+unchanged.
+
+The [optional Windows helper](CONTRIBUTING.md#optional-clock-helper-on-windows)
+is specific to an unpacked checkout. Its host allows only the extension
+origin derived from that checkout's path. When the local manifest includes
+`nativeMessaging`, the settings page sends `{"mode":"clock"}` or
+`{"mode":"normal"}` to `scripts-dev/local-clock.js`. The host changes the
+manifest name between `__MSG_eeClock__` and `__MSG_extName__`. The settings
+page reloads the extension after acknowledgement or reverts the preference
+and shows an error on failure.
+
+`scripts-dev/package-policy.js` removes the native permission and restores the
+original name in the staged manifest for both browsers. The shipping allowlist
+excludes the host script. Packaging leaves the developer's checkout intact.
 
 ## Activity shield
 
@@ -308,11 +339,16 @@ plain-text answer without explanations. It keeps replies in memory
 for the current player and shows the answer or a request error while the
 pointer is over the question and Shift is held. Fill-in suggestions temporarily
 replace length hints only in empty fields with a corresponding answer.
-Other replies appear inline beside the question title. If the title is absent
-or hidden, the preview uses the prompt and skips the answer list. If no prompt is visible,
-the preview goes at the start of the question. Cached suggestions ignore
-selection markers when comparing question text. Both use `eeEtestHintOpacity`
-(10–100%, default 35%). Previewing never changes answer values.
+For other replies, `showAiAnswer()` appends an inline preview to a visible
+direct child `.etest-question-title`. If that title is missing or hidden, it
+looks for a visible prompt, including `.etest-question-composite` blocks,
+and skips answer lists. As a last resort it prepends the preview to the
+question. Releasing Shift or leaving the question removes the preview and
+restores native placeholders without changing answer values.
+
+Cached suggestions ignore selection markers when comparing question text.
+Length placeholders and AI suggestions share `eeEtestHintOpacity`
+(10–100%, default 35%).
 
 ## Settings and storage
 
