@@ -308,7 +308,9 @@ plain-text answer without explanations. It keeps replies in memory
 for the current player and shows the answer or a request error while the
 pointer is over the question and Shift is held. Fill-in suggestions temporarily
 replace length hints only in empty fields with a corresponding answer.
-Other replies appear inline beside the prompt. Cached suggestions ignore
+Other replies appear inline beside the question title. If the title is absent
+or hidden, the preview uses the prompt and skips the answer list. If no prompt is visible,
+the preview goes at the start of the question. Cached suggestions ignore
 selection markers when comparing question text. Both use `eeEtestHintOpacity`
 (10–100%, default 35%). Previewing never changes answer values.
 

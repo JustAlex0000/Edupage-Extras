@@ -1,4 +1,9 @@
 {
+  "eeLocalClockDesc": {"message":"Zmení aj miestny názov rozšírenia na Hodiny a znova načíta rozšírenie."},
+  "eeLocalClockError": {"message":"Názov sa nepodarilo zmeniť. Skontroluj inštaláciu lokálneho skriptu."},
+  "eeStealthLabel": {"message":"Nenápadný režim"},
+  "eeStealthDesc": {"message":"Na paneli a vo vyskakovacom okne zobrazí hodiny. V správcovi rozšírení zostane pôvodný názov."},
+  "eeClock": {"message":"Hodiny"},
   "etestAssignmentInfo": {"message":"Informácie o zadaní testu"},
   "etestAssignmentInfoDesc": {"message":"Pri otvorenom zadaní zobrazí počet otázok, nastavenie zabezpečeného okna a viditeľnosť odpovedí a skóre."},
   "etestAssignmentQuestions": {"message":"Počet otázok"},
@@ -574,7 +579,6 @@
   "etestResults": { "message": "Zobraziť moje odpovede v testoch" },
   "etestResultsDesc": { "message": "Zobrazí tvoje odpovede z testov, ak je tvoj výsledok už načítaný, aj pri skrytom zobrazení otázok a bez ohľadu na stav vyhodnotenia. Mení iba viditeľnosť otázok." },
   "toggleEtestResults": { "message": "Prepnúť zobrazovanie mojich odpovedí v testoch" },
-  "etestResultsInfo": { "message": "Edupage Extras: Toto sú odpovede, ktoré si vyplnil počas testu, nie kľúč správnych odpovedí." },
 
   "eeCompareTitle": { "message": "Porovnať rozvrhy" },
   "eeCompareName": { "message": "Zobrazovaný názov" },

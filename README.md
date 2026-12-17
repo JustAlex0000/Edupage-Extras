@@ -11,6 +11,17 @@ stats and timetable comparisons. Pick what you need in Settings.
 
 ### Appearance
 
+- **Stealth mode** in Settings → Appearance switches the toolbar icon, tooltip
+  and popup to a local clock. Open Settings from the clock to switch back.
+  The extension manager, keyboard shortcuts and features on pages stay unchanged.
+  For a Windows unpacked checkout, run `node scripts-dev/local-clock.js install`
+  and reload once in Brave. Keep Developer mode enabled for unpacked reloads.
+  This registers a per-user native host for this folder,
+  adds local native messaging permission and lets the switch change the manifest
+  name and reload the extension. Reload existing tabs to reconnect content scripts.
+  Run `node scripts-dev/local-clock.js remove` and reload to undo setup before
+  moving the folder or committing. Store builds exclude this integration.
+
 - Dark mode, several color themes and a custom theme builder.
 - Centered layout and controls for hiding page clutter.
 - A keyboard shortcut to toggle themes.
@@ -36,7 +47,7 @@ stats and timetable comparisons. Pick what you need in Settings.
   counts like `(2)` in empty fields while holding Shift over a question.
 - **Hint opacity** adjusts the visibility of length placeholders and experimental
   AI suggestions (default 35%). After requesting a suggestion, hold Shift over
-  the question to see choice letters beside it or answers in empty fields.
+  the question to see a faint suggestion beside its title or answers in empty fields.
   If the model skips a field, later suggestions keep their original positions.
   With **Show answer length** enabled, tap Shift twice quickly over the same
   question and hold the second press to see counts instead of suggestions.

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-i18n-title="eeClock">
+  <head>
+    <meta charset="utf-8">
+    <title>Clock</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; padding: 22px; width: 230px; font: 14px system-ui; }
+      time { display: block; font-size: 38px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      p { margin: 4px 0 20px; opacity: .8; }
+      button { cursor: pointer; font: inherit; background: transparent; color: inherit;
+        border: 1px solid #8888; border-radius: 8px; padding: 6px 12px; }
+      button:hover { background: #8882; }
+    </style>
+  </head>
+  <body>
+    <time></time>
+    <p></p>
+    <button type="button" data-i18n="settingsButton">Settings</button>
+    <script src="../scripts/lib/ee-common.js"></script>
+    <script src="../scripts/lib/ee-i18n.js"></script>
+    <script src="i18n.js"></script>
+    <script src="clock.js"></script>
+  </body>
+</html>
