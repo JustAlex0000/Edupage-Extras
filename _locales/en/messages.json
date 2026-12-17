@@ -1,4 +1,9 @@
 {
+  "eeLocalClockDesc": {"message":"Also changes the local extension name to Clock and reloads the extension."},
+  "eeLocalClockError": {"message":"Could not update the name. Check the local clock installation."},
+  "eeStealthLabel": {"message":"Stealth mode"},
+  "eeStealthDesc": {"message":"Show a clock in the toolbar and popup. The extension name stays visible in the extensions manager."},
+  "eeClock": {"message":"Clock"},
   "etestAssignmentInfo": {"message":"Test Assignment Info"},
   "etestAssignmentInfoDesc": {"message":"See the question count, secure window setting, and answer and score visibility on open test assignments."},
   "etestAssignmentQuestions": {"message":"Questions"},
@@ -574,7 +579,6 @@
   "etestResults": { "message": "Show My Test Answers" },
   "etestResultsDesc": { "message": "Show your Test answers even if the question view is hidden, regardless of evaluation status. Only question visibility is changed." },
   "toggleEtestResults": { "message": "Toggle showing my test answers" },
-  "etestResultsInfo": { "message": "Edupage Extras: These are the answers you entered during the test, not an answer key." },
 
   "eeCompareTitle": { "message": "Compare timetables" },
   "eeCompareName": { "message": "Display name" },

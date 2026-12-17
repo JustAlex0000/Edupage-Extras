@@ -345,6 +345,49 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
       } finally { await page.close(); }
     });
 
+    await t.test("Shift shows faint ABCD and dropdown hints beside the question title", async () => {
+      const body = `<div class="etest-player"><div class="etest-question-content" style="position:relative;overflow:hidden">
+        <div class="etest-question-title"><span>Question 1</span></div>
+        <div class="etest-question-playactions"></div>
+        <div class="etest-question-composite">Choose a letter</div>
+        <div class="etest-question-composite"><div class="etest-answer etest-answer-abcd">
+          <div class="etest-alist-abcd etest-alist-abcd2">
+            <div class="etest-alist-answer">One</div><div class="etest-alist-answer">Two</div>
+          </div>
+        </div></div>
+      </div></div>`;
+      const page = await fixture(browser, "elearning/synthetic", body, { eeAiQuestionHelperEnabled: true });
+      try {
+        await page.addScriptTag({ content: source("scripts/lib/ee-common.js") });
+        await page.addScriptTag({ content: source("scripts/etest-enhancer.js") });
+        await page.locator(".ee-etest-ai-btn").click({ timeout: 3000 });
+        await page.evaluate(() => aiCallbacks[0]({ ok: true, suggestion: { answer: "B" } }));
+        await page.locator(".etest-alist-answer").last().hover();
+        await page.keyboard.down("Shift");
+        const hint = page.locator(".ee-etest-ai-answer-preview");
+        assert.deepEqual(await hint.allTextContents(), ["B"]);
+        assert.equal(await hint.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          const title = document.querySelector(".etest-question-title span").getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && box.left > title.right && box.top < title.bottom
+            && getComputedStyle(el).opacity === "0.35";
+        }), true);
+        await page.keyboard.up("Shift");
+        assert.equal(await hint.count(), 0);
+        await page.locator(".etest-answer-abcd").evaluate(el => {
+          el.outerHTML = "<select><option>One</option><option>Two</option></select>";
+        });
+        await page.locator(".ee-etest-ai-btn").click();
+        await page.evaluate(() => aiCallbacks[1]({ ok: true, suggestion: { answer: "Two" } }));
+        await page.locator("select").hover();
+        await page.keyboard.down("Shift");
+        assert.deepEqual(await page.locator(".etest-question-title .ee-etest-ai-answer-preview").allTextContents(), ["Two"]);
+        assert.equal(await page.locator("select").inputValue(), "One");
+        await page.keyboard.up("Shift");
+        assert.equal(await hint.count(), 0);
+      } finally { await page.close(); }
+    });
+
     await t.test("Shift keeps choice hints through selections and double Shift reveals lengths", async () => {
       const choice = type => `<div class="etest-question-content"><p>Choose</p>${["One","Two","Three"].map(x => `<label class="etest-alist-answer"><input name="${type}" type="${type}">${x}</label>`).join("")}<div class="etest-question-playactions"></div></div>`;
       const body = `<div class="etest-player">${choice("radio")}${choice("checkbox")}<div class="etest-question-content"><p>Complete</p><input class="etest-answer-input-field" style="width:4.8ch" placeholder="native"><div class="etest-question-playactions"></div></div></div>`;

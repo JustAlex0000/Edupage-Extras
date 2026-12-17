@@ -1286,8 +1286,15 @@
     if (!aiAnswerPreview) {
       aiAnswerPreview = document.createElement("span");
       aiAnswerPreview.className = AI_ANSWER_CLASS;
-      const prompt = content.querySelector(".etest-question-text, .etest-question-body, p");
-      (prompt || content).appendChild(aiAnswerPreview);
+      const visible = node => node.getClientRects().length && getComputedStyle(node).visibility === "visible";
+      const title = content.querySelector(":scope > .etest-question-title");
+      const prompt = title && visible(title) ? title : Array.from(content.querySelectorAll(
+        ".etest-question-text, .etest-question-body, p, :scope > .etest-question-composite",
+      )).find(node => !node.closest(".etest-answer, .etest-alist-answer")
+        && !node.querySelector(".etest-answer, .etest-alist-answer")
+        && visible(node));
+      if (prompt) prompt.appendChild(aiAnswerPreview);
+      else content.prepend(aiAnswerPreview);
     }
     if (aiAnswerPreview.textContent !== inline) aiAnswerPreview.textContent = inline;
     setHintOpacity(aiAnswerPreview);
@@ -1624,7 +1631,8 @@
         opacity: var(--ee-etest-hint-opacity) !important;
       }
       .${AI_ANSWER_CLASS} {
-        position: absolute;
+        position: static;
+        overflow-wrap: anywhere;
         margin-inline-start: .55em;
         font-size: .8em;
         font-weight: normal;

@@ -17,6 +17,11 @@ stats and timetable comparisons. Pick what you need in Settings.
 - Open Timetable, Substitution, and Attendance directly from the main sidebar.
   Settings → Cleanup controls these shortcuts and the optional **Extras**
   settings button.
+- **Stealth mode** is off by default. Turn it on in **Settings → Appearance**
+  to replace the toolbar icon and tooltip with a clock and show the local time
+  and date in the popup. To switch back, open the clock and choose **Settings**.
+  Page features and keyboard shortcuts keep working. Store installations keep
+  the name Edupage Extras in the extensions manager.
 
 ### Grades
 
@@ -31,16 +36,19 @@ stats and timetable comparisons. Pick what you need in Settings.
 
 ### eTest
 
+- **Settings → Features → Show My Test Answers** displays your own answers
+  when EduPage has loaded them. The results view no longer adds a banner.
+  Correct-answer highlighting still follows EduPage's settings.
+- **Test Question Helper** (experimental) shows a read-only preview after you
+  request a suggestion. Hold Shift over the question to see it beside the title
+  or near the prompt if the title is hidden. Fill-in suggestions appear in empty
+  fields. Skipped fields keep their place. Release Shift to dismiss the preview.
 - **Show answer length** (experimental) estimates character counts from field
   widths. Choose **Tooltip** for hover or focus, or **Placeholder** to see
   counts like `(2)` in empty fields while holding Shift over a question.
-- **Hint opacity** adjusts the visibility of length placeholders and experimental
-  AI suggestions (default 35%). After requesting a suggestion, hold Shift over
-  the question to see choice letters beside it or answers in empty fields.
-  If the model skips a field, later suggestions keep their original positions.
-  With **Show answer length** enabled, tap Shift twice quickly over the same
-  question and hold the second press to see counts instead of suggestions.
-
+  Tap Shift twice quickly over the same question and hold the second press
+  to see counts instead of suggestions.
+- **Hint opacity** adjusts both kinds of preview and defaults to 35%.
 - View question count, secure window, and visibility settings on open eTest
   assignments with the opt-in Test Assignment Info switch.
 
@@ -90,10 +98,15 @@ To load the source in Chrome or Edge:
 Source installations need manual updates. Pull the latest code, reload the
 extension, then refresh open EduPage tabs when it is safe to do so.
 
+For unpacked Brave installations on Windows, the
+[optional local clock helper](CONTRIBUTING.md#optional-clock-helper-on-windows)
+can also change the name in the extensions manager. The toolbar clock works
+without this helper.
+
 ## Privacy
 
 See the [Privacy Policy](PRIVACY.md). The extension also includes the policy in
-English, Slovak, and Czech under Settings → Privacy and in the popup footer.
+English, Slovak, and Czech under Settings → Privacy and in the standard popup footer.
 
 Settings and school-data caches are stored in your browser profile. The extension
 uses your existing EduPage session to load the school data needed by its tools.
