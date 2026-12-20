@@ -164,7 +164,6 @@ test("eTest protections use enabled defaults while remaining master-gated", () =
   );
   for (const controlId of [
     "ActivityBlockEsc",
-    "ActivityJquerySweep",
     "ActivityFullscreenSpoof",
   ]) {
     assert.ok(experimentalMarkup.includes(`id="${controlId}"`), `${controlId} must stay in Experimental`);
@@ -173,7 +172,6 @@ test("eTest protections use enabled defaults while remaining master-gated", () =
 
   for (const key of [
     "eeActivityShieldBlockEsc",
-    "eeActivityShieldJquerySweep",
     "eeActivityShieldFullscreenSpoof",
   ]) {
     const enabledDefault = new RegExp(`${key}: true`);
@@ -187,17 +185,13 @@ test("eTest protections use enabled defaults while remaining master-gated", () =
   );
   assert.match(main, /if \(!active\("blockEsc"\)\) return;/, "Escape blocking must require an explicit true value");
   assert.match(main, /if \(!active\("fullscreenSpoof"\)\) return;/, "fullscreen blocking must require an explicit true value");
-  assert.match(main, /jq\(document\)\.off\("\.etestplayeral"\)\.off\("\.etestaplayer"\)/);
-  assert.match(main, /jq\(window\)\.off\("\.etestplayeral"\)\.off\("\.etestaplayer"\)/);
-  assert.doesNotMatch(main, /jq\.event\.(?:add|dispatch)\s*=/, "the requested direct sweep must not wrap jQuery APIs");
+  assert.doesNotMatch(main, /jq\.event\.(?:add|dispatch)\s*=/, "Activity Shield must not wrap jQuery APIs");
 });
 
-test("Activity Shield has a stoppable enabled-only sweep and no DOM preference or native-state control port", () => {
+test("Activity Shield has no DOM preference or native-state control port", () => {
   const main = fs.readFileSync(path.join(ROOT, "scripts/activity-shield-main.js"), "utf8");
   const bridge = fs.readFileSync(path.join(ROOT, "scripts/activity-shield-bridge.js"), "utf8");
 
-  assert.match(main, /jqueryTimer = setInterval\(discoverJquery, 500\)/);
-  assert.match(main, /if \(!active\("jquerySweep"\)\) \{[\s\S]*?clearInterval\(jqueryTimer\)/);
   assert.doesNotMatch(main + bridge, /dataset\.|ee-activity-shield-port|ee-activity-state/);
   assert.match(bridge, /new MessageChannel\(\)/);
 });

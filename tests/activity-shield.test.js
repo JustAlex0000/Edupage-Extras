@@ -278,7 +278,7 @@ test("default off performs no polling, preserves jQuery, and ignores DOM and bro
   page.advance();
   assert.equal(page.document.hidden, true);
   assert.equal(page.timers.size, 0);
-  page.setPrefs({ eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: false });
+  page.setPrefs({ eeActivityShieldEnabled: true });
   fakePort.dataset.enabled = "false";
   page.window.postMessage({ type: "preferences", revision: 1001, preferences: { enabled: false } }, "*");
   page.advance();
@@ -300,78 +300,26 @@ test("stale storage callbacks and stale preference revisions cannot restore old 
   assert.equal(page.document.hidden, true);
 });
 
-test("jQuery sweep removes exact player namespaces without wrapping APIs or restoring deleted handlers", () => {
+test("Activity Shield preserves player handlers across preference changes", () => {
   const page = createPage();
   const jq = addJquery(page);
-  const originalDispatch = jq.event.dispatch;
-  const calls = [];
-  const oldHandler = function (_event, value) { assert.equal(this, page.window); calls.push(`old:${value}`); return 42; };
-  const newHandler = () => calls.push("new");
-  jq(page.window).on("activity.etestplayeral", oldHandler);
-  jq(page.window).on("activity.etestplayeralias activity.other", () => calls.push("ordinary"));
-  jq(page.document).on("activity.extra.etestaplayer", () => calls.push("document"));
-  page.setPrefs({ eeActivityShieldEnabled: true });
-  assert.equal(jq.event.dispatch, originalDispatch);
-  assert.equal(jq._data(page.window, "events").activity.length, 2);
-  assert.equal(jq._data(page.document, "events").activity.length, 0);
-  jq(page.window).on("activity.etestaplayer", newHandler);
-  assert.equal(jq._data(page.window, "events").activity.length, 3, "late registrations are removed on the next sweep");
-  page.advance(500);
-  jq(page.window).trigger("activity", "on");
-  assert.deepEqual(calls, ["ordinary", "ordinary"]);
-  assert.equal(jq._data(page.window, "events").activity.length, 2);
-  page.setPrefs({ eeActivityShieldEnabled: false });
-  jq(page.window).trigger("activity", "off");
-  assert.deepEqual(calls.slice(2), ["ordinary", "ordinary"], "deleted handlers intentionally stay deleted");
-  assert.equal(page.timers.size, 0);
-  jq(page.window).on("activity.etestplayeral", oldHandler);
-  page.advance(1000);
-  jq(page.window).trigger("activity", "fresh-off");
-  assert.deepEqual(calls.slice(-3), ["ordinary", "ordinary", "old:fresh-off"]);
-  page.setPrefs({ eeActivityShieldEnabled: true });
-  jq(page.window).trigger("activity", "again");
-  assert.deepEqual(calls.slice(-2), ["ordinary", "ordinary"]);
-  page.setPrefs({ eeActivityShieldJquerySweep: false });
-  jq(page.window).on("activity.etestaplayer", newHandler);
-  page.advance(1000);
-  jq(page.window).trigger("activity", "individual-off");
-  assert.deepEqual(calls.slice(-3), ["ordinary", "ordinary", "new"]);
-  assert.equal(jq._data(page.window, "events").activity.length, 3);
-  assert.equal(page.timers.size, 0);
-  page.setPrefs({ eeActivityShieldJquerySweep: true });
-  assert.equal(jq._data(page.window, "events").activity.length, 2);
-});
-
-test("jQuery sweep runs only while active and finds late libraries on script load or its next tick", () => {
-  const page = createPage({ prefs: { eeActivityShieldEnabled: true } });
-  assert.equal(page.timers.size, 1);
-  page.advance(12000);
-  assert.equal(page.timers.size, 1, "the requested sweep remains active while enabled");
-  const jq = addJquery(page);
   let calls = 0;
-  jq(page.document).on("activity.etestplayeral", () => ++calls);
-  const script = page.document.createElement("script");
-  page.document.body.append(script);
-  script.dispatchEvent(new page.Event("load"));
-  jq(page.document).trigger("activity");
-  assert.equal(calls, 0);
-  jq(page.document).on("activity.etestplayeral", () => ++calls);
-  page.advance(500);
-  jq(page.document).trigger("activity");
-  assert.equal(calls, 0);
-  page.setPrefs({ eeActivityShieldEnabled: false });
-  jq(page.document).trigger("activity");
-  assert.equal(calls, 0, "disabling does not recreate removed listeners");
-  jq(page.document).on("activity.etestplayeral", () => ++calls);
-  page.advance(1000);
-  jq(page.document).trigger("activity");
-  assert.equal(calls, 1, "new registrations are untouched while disabled");
-  assert.equal(page.timers.size, 0);
+  jq(page.window).on("activity.etestplayeral", () => ++calls);
+  page.setPrefs({ eeActivityShieldEnabled: true });
+  jq(page.document).on("activity.etestaplayer", () => ++calls);
+  for (const enabled of [true, false]) {
+    page.setPrefs({ eeActivityShieldEnabled: enabled });
+    page.advance(1000);
+    jq(page.window).trigger("activity");
+    jq(page.document).trigger("activity");
+    assert.equal(calls, enabled ? 2 : 4);
+    assert.equal(page.timers.size, 0);
+  }
 });
 
 for (const navigation of [false, true]) {
   test(`hidden reload protection arms before suppression and cleans up when disabled (navigation: ${navigation})`, () => {
-    const page = createPage({ navigation, prefs: { eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: false } });
+    const page = createPage({ navigation, prefs: { eeActivityShieldEnabled: true } });
     let leaked = 0;
     page.document.addEventListener("visibilitychange", () => ++leaked);
     page.setHidden(true);
@@ -400,7 +348,7 @@ for (const navigation of [false, true]) {
 }
 
 test("visible pending animation loops migrate into and out of the hidden scheduler", () => {
-  const page = createPage({ prefs: { eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: false } });
+  const page = createPage({ prefs: { eeActivityShieldEnabled: true } });
   const calls = [];
   const tick = function (timestamp) { assert.equal(this, page.window); calls.push(timestamp); page.window.requestAnimationFrame(tick); };
   const originalId = page.window.requestAnimationFrame(tick);
@@ -419,7 +367,7 @@ test("visible pending animation loops migrate into and out of the hidden schedul
 });
 
 test("frame handles remain cancelable after migration, disable, and visibility changes", () => {
-  const page = createPage({ prefs: { eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: false } });
+  const page = createPage({ prefs: { eeActivityShieldEnabled: true } });
   let calls = 0;
   const visible = page.window.requestAnimationFrame(() => ++calls);
   page.setHidden(true);
@@ -442,7 +390,7 @@ test("frame handles remain cancelable after migration, disable, and visibility c
 });
 
 test("hidden callbacks share a frame timestamp, honor cancellation within a batch, and isolate errors", () => {
-  const page = createPage({ prefs: { eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: false } });
+  const page = createPage({ prefs: { eeActivityShieldEnabled: true } });
   page.setHidden(true);
   const calls = [];
   let canceled;
@@ -462,7 +410,7 @@ test("pending frames created while off migrate when the feature is enabled in a 
   let calls = 0;
   page.window.requestAnimationFrame(() => ++calls);
   page.setHidden(true);
-  page.setPrefs({ eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: false });
+  page.setPrefs({ eeActivityShieldEnabled: true });
   page.advance(16);
   assert.equal(calls, 1);
   assert.equal(page.nativeFrames.size, 0);
@@ -486,7 +434,7 @@ test("status indicator is opt-in, waits for a body, and appears only in the top 
 
 
 test("status dot toggles the master, follows external changes, and retries failed writes", () => {
-  const page = createPage({ prefs: { eeActivityShieldEnabled: true, eeActivityShieldVisualIndicator: true, eeActivityShieldJquerySweep: false } });
+  const page = createPage({ prefs: { eeActivityShieldEnabled: true, eeActivityShieldVisualIndicator: true } });
   const dot = page.document.getElementById("ee-activity-shield-indicator");
   const click = () => { dot.dispatchEvent(new page.Event("click", { cancelable: true })); page.advance(); };
   assert.equal(dot.style.background, "#89b4fa");

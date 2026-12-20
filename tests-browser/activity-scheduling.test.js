@@ -7,7 +7,6 @@ const ROOT = path.resolve(__dirname, "..");
 const { chromium, firefox } = require("playwright");
 const MAIN = fs.readFileSync(path.join(ROOT, "scripts/activity-shield-main.js"), "utf8");
 const BRIDGE = fs.readFileSync(path.join(ROOT, "scripts/activity-shield-bridge.js"), "utf8");
-const JQUERY = fs.readFileSync(require.resolve("jquery/dist/jquery.js"), "utf8");
 const ORIGIN = "https://activity-audit.edupage.org";
 
 const waitFor = (page, predicate, argument) => page.waitForFunction(predicate, argument, { polling: 10, timeout: 5000 });
@@ -15,12 +14,11 @@ const waitFor = (page, predicate, argument) => page.waitForFunction(predicate, a
 async function fixture(context, { navigation = true, bridgeFirst = false, modeled = true, existingPage = null } = {}) {
   const page = existingPage || await context.newPage();
   await page.goto(`${ORIGIN}/synthetic`);
-  await page.addScriptTag({ content: JQUERY });
   await page.evaluate(({ navigation, modeled }) => {
     const state = window.activityAudit = {
       now: 0, hidden: false, timerId: 0, frameId: 0, timers: new Map(), nativeFrames: new Map(),
-      canceled: [], beforeUnload: new Set(), storageListeners: [], readyCalls: 0, nativeVisibilityEvents: 0,
-      preferences: { eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: true },
+      canceled: [], beforeUnload: new Set(), storageListeners: [], nativeVisibilityEvents: 0,
+      preferences: { eeActivityShieldEnabled: true },
     };
     const nativeHidden = Object.getOwnPropertyDescriptor(Document.prototype, "hidden").get;
     const nativeVisibility = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState").get;
@@ -99,16 +97,13 @@ async function fixture(context, { navigation = true, bridgeFirst = false, modele
       state.storageListeners.forEach(callback => callback(event, "local"));
     };
     state.gateBlocked = () => {
-      const before = state.readyCalls;
-      const probe = () => state.readyCalls++;
-      jQuery(window).on("activityAuditReady.etestplayeral", probe);
-      window.dispatchEvent(new Event("pageshow"));
-      jQuery(window).trigger("activityAuditReady");
-      jQuery(window).off("activityAuditReady.etestplayeral", probe);
-      return state.readyCalls === before;
+      let blocked = true;
+      const probe = () => { blocked = false; };
+      window.addEventListener("copy", probe);
+      window.dispatchEvent(new Event("copy"));
+      window.removeEventListener("copy", probe);
+      return blocked;
     };
-    state.originalJqueryAdd = jQuery.event.add;
-    state.originalJqueryDispatch = jQuery.event.dispatch;
   }, { navigation, modeled });
   await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, "scripts/lib/ee-common.js"), "utf8") });
   for (const content of bridgeFirst ? [BRIDGE, MAIN] : [MAIN, BRIDGE]) await page.addScriptTag({ content });
@@ -122,7 +117,7 @@ async function enabled(page, value) {
 }
 
 for (const [name, engine] of Object.entries({ chromium, firefox })) {
-  test(`${name}: Activity Shield browser scheduling and real jQuery regressions`, { timeout: 60000 }, async t => {
+  test(`${name}: Activity Shield browser scheduling`, { timeout: 60000 }, async t => {
     const browser = await engine.launch({
       headless: process.env.EE_HEADED_BROWSER_TESTS !== "1",
       ...(name === "firefox" ? { firefoxUserPrefs: { "focusmanager.testmode": false } } : {}),
@@ -251,83 +246,6 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
       });
     }
 
-    await t.test("jQuery 3.7.1 removes exact scoped namespaces and never restores deleted handlers", async () => {
-      const page = await fixture(context);
-      try {
-        assert.equal(await page.evaluate(() => jQuery.fn.jquery), "3.7.1");
-        await enabled(page, false);
-        await page.evaluate(() => {
-          const state = activityAudit;
-          state.calls = { window: 0, document: 0, one: 0, ordinary: 0, lookalike: 0, element: 0, late: 0, freshOne: 0, freshDocument: 0, removed: 0 };
-          state.depth = 0;
-          state.element = document.createElement("div");
-          document.body.append(state.element);
-          jQuery(window).on("auditSweep.etestplayeral", () => state.calls.window++);
-          jQuery(document).on("auditSweep.etestaplayer", () => state.calls.document++);
-          jQuery(window).one("auditOne.etestplayeral", () => state.calls.one++);
-          jQuery(window).on("auditSweep.ordinary", () => {
-            state.calls.ordinary++;
-            if (!state.depth) { state.depth++; jQuery(window).triggerHandler("auditSweep"); state.depth--; }
-          });
-          jQuery(window).on("auditSweep.etestplayeralExtra", () => state.calls.lookalike++);
-          jQuery(state.element).on("auditSweep.etestplayeral", () => state.calls.element++);
-        });
-        await enabled(page, true);
-        const active = await page.evaluate(() => {
-          const state = activityAudit;
-          const scoped = [window, document].flatMap(target => Object.values(jQuery._data(target, "events") || {}).flat());
-          const exactRemaining = scoped.filter(handle => handle.namespace.split(".").some(name => name === "etestplayeral" || name === "etestaplayer")).length;
-          jQuery(window).trigger("auditOne");
-          jQuery(window).triggerHandler("auditSweep");
-          jQuery(document).triggerHandler("auditSweep");
-          jQuery(state.element).triggerHandler("auditSweep");
-          state.lateHandler = () => state.calls.late++;
-          jQuery(window).on("auditLater.etestaplayer auditLater.ordinary auditLater.etestplayeralExtra", state.lateHandler);
-          jQuery(document).one("auditDocOne.etestplayeral", () => state.calls.one++);
-          return { ...state.calls, exactRemaining,
-            addUnchanged: jQuery.event.add === state.originalJqueryAdd,
-            dispatchUnchanged: jQuery.event.dispatch === state.originalJqueryDispatch,
-            laterRegistered: jQuery._data(window, "events").auditLater.some(handle => handle.namespace === "etestaplayer"),
-            lateOneRegistered: Boolean(jQuery._data(document, "events")?.auditDocOne),
-            oneDeleted: !jQuery._data(window, "events").auditOne,
-          };
-        });
-        assert.deepEqual(active, { window: 0, document: 0, one: 0, ordinary: 2, lookalike: 2, element: 1, late: 0,
-          freshOne: 0, freshDocument: 0, removed: 0, exactRemaining: 0,
-          addUnchanged: true, dispatchUnchanged: true, laterRegistered: true, lateOneRegistered: true, oneDeleted: true });
-        await waitFor(page, () => !(jQuery._data(window, "events")?.auditLater || []).some(handle => handle.namespace === "etestaplayer")
-          && !jQuery._data(document, "events")?.auditDocOne);
-        assert.deepEqual(await page.evaluate(() => {
-          const state = activityAudit;
-          const laterNamespaces = (jQuery._data(window, "events").auditLater || []).map(handle => handle.namespace).sort();
-          jQuery(window).triggerHandler("auditLater");
-          jQuery(window).off("auditLater", state.lateHandler);
-          jQuery(window).triggerHandler("auditLater");
-          jQuery(document).triggerHandler("auditDocOne");
-          return { late: state.calls.late, one: state.calls.one, laterNamespaces };
-        }), { late: 2, one: 0, laterNamespaces: ["etestplayeralExtra", "ordinary"] });
-        await enabled(page, false);
-        assert.deepEqual(await page.evaluate(() => {
-          const state = activityAudit;
-          jQuery(window).trigger("auditOne");
-          jQuery(window).triggerHandler("auditSweep"); jQuery(document).triggerHandler("auditSweep");
-          jQuery(window).one("auditFresh.etestplayeral", () => state.calls.freshOne++);
-          jQuery(document).on("auditFresh.etestaplayer", () => state.calls.freshDocument++);
-          const removed = () => state.calls.removed++;
-          jQuery(window).on("auditFreshRemove.etestplayeral", removed);
-          jQuery(window).off("auditFreshRemove", removed);
-          jQuery(window).triggerHandler("auditFreshRemove");
-          jQuery(window).triggerHandler("auditFresh"); jQuery(window).triggerHandler("auditFresh");
-          jQuery(document).triggerHandler("auditFresh");
-          return { ...state.calls };
-        }), { window: 0, document: 0, one: 0, ordinary: 4, lookalike: 4, element: 1, late: 2, freshOne: 1, freshDocument: 1, removed: 0 });
-        await enabled(page, true);
-        assert.equal(await page.evaluate(() => Boolean(jQuery._data(document, "events")?.auditFresh)), false);
-        await enabled(page, false);
-        assert.equal(await page.evaluate(() => { jQuery(document).triggerHandler("auditFresh"); return activityAudit.calls.freshDocument; }), 1);
-      } finally { await page.close(); }
-    });
-
     await t.test("real native visibility and pending frames between browser tabs when supported", async visibilityTest => {
       const first = await fixture(context, { modeled: false });
       const popup = first.waitForEvent("popup");
@@ -374,6 +292,6 @@ for (const [name, engine] of Object.entries({ chromium, firefox })) {
         assert.equal(await first.evaluate(() => activityAudit.liveFrameCount), canceledFrames);
       } finally { await first.close(); await second.close(); }
     });
-    t.diagnostic(`${name}: ${browser.version()}, actual MessageChannel and jQuery 3.7.1 with source-injected shield`);
+    t.diagnostic(`${name}: ${browser.version()}, actual MessageChannel with source-injected shield`);
   });
 }

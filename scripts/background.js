@@ -9,61 +9,6 @@ if (typeof importScripts === "function") {
 // onClicked listener already handles a click on the notification body itself.
 const IS_FIREFOX = typeof navigator !== "undefined" && /\bFirefox\//.test(navigator.userAgent || "");
 
-function clockIcon(size) {
-  const ctx = new OffscreenCanvas(size, size).getContext("2d");
-  ctx.scale(size / 32, size / 32);
-  ctx.fillStyle = "#3169b6";
-  ctx.beginPath();
-  ctx.arc(16, 16, 15, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(16, 7);
-  ctx.lineTo(16, 16);
-  ctx.lineTo(23, 20);
-  ctx.stroke();
-  return ctx.getImageData(0, 0, size, size);
-}
-
-if (chrome.action?.setPopup && chrome.action.setIcon && chrome.action.setTitle && globalThis.OffscreenCanvas) {
-  const action = chrome.action;
-  const manifest = chrome.runtime.getManifest();
-  let pending = Promise.resolve();
-  async function applyToolbar(enabled) {
-    const icon = enabled
-      ? { imageData: { 16: clockIcon(16), 32: clockIcon(32) } }
-      : { path: manifest.action.default_icon };
-    await Promise.all([
-      action.setIcon(icon),
-      action.setPopup({ popup: enabled ? "menu/clock.html" : manifest.action.default_popup }),
-      action.setTitle({ title: enabled ? EE.getMessage("eeClock") : manifest.name }),
-    ]);
-  }
-  function syncToolbar() {
-    pending = pending.then(async () => {
-      await EE.i18n.ready;
-      const { eeStealthMode } = await chrome.storage.local.get({ eeStealthMode: false });
-      try { await applyToolbar(eeStealthMode === true); }
-      catch {
-        if (eeStealthMode) {
-          // The local name and preference must change together through Settings.
-          if (!manifest.permissions?.includes("nativeMessaging")) {
-            await chrome.storage.local.set({ eeStealthMode: false });
-          }
-          await applyToolbar(false);
-        }
-      }
-    }).catch(() => {});
-  }
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.eeStealthMode) syncToolbar();
-  });
-  EE.i18n.subscribe(syncToolbar);
-  syncToolbar();
-}
-
 const UMAMI_ORIGIN = "https://analytics.kryptosss.xyz";
 const UMAMI_WEBSITE_ID = "9b04c428-8c61-49db-906e-b046a038c0b4";
 const ANALYTICS_ENABLED_KEY = "eeAnalyticsEnabled";
@@ -1052,7 +997,7 @@ const DIAGNOSTICS_BOOLEAN_SETTINGS = new Set([
   "eeActivityShieldVisibilityEvents", "eeActivityShieldFocus", "eeActivityShieldBlur",
   "eeActivityShieldRedirect", "eeActivityShieldMouseleave", "eeActivityShieldMouseout",
   "eeActivityShieldPointercapture", "eeActivityShieldClipboard", "eeActivityShieldAnimationFrame",
-  "eeActivityShieldBlockEsc", "eeActivityShieldJquerySweep", "eeActivityShieldFullscreenSpoof",
+  "eeActivityShieldBlockEsc", "eeActivityShieldFullscreenSpoof",
   "eeActivityShieldVisualIndicator", "eeActivityShieldLog",
 ]);
 const DIAGNOSTICS_ENUM_SETTINGS = {

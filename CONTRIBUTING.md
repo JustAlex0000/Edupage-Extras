@@ -19,32 +19,6 @@ There is no build step for development — load the repo directory directly:
   extension), or `about:debugging` → "Load Temporary Add-on" →
   `manifest.json`.
 
-### Optional clock helper on Windows
-
-Use this only to test changing the extension name in an unpacked Brave
-installation. The toolbar clock works without a native host.
-
-1. Load the checkout in `brave://extensions` with Developer mode enabled.
-   Keep that mode enabled so Brave can reload the unpacked extension.
-2. With **Stealth mode** off, run `node scripts-dev/local-clock.js install`
-   from the repository root. This adds `nativeMessaging` to the local
-   `manifest.json` and registers a host for the current Windows user. The
-   launcher points at this checkout and the Node executable used for setup.
-3. Reload the extension once in Brave. Under **Settings → Appearance**, turn
-   on **Stealth mode** and check the name in `brave://extensions`. Open Settings
-   from the clock and turn the mode off to restore Edupage Extras. Each
-   successful switch reloads the extension. Refresh existing
-   EduPage tabs when safe to reconnect their content scripts.
-4. Before moving the checkout or staging a manifest change, turn the switch
-   off, run `node scripts-dev/local-clock.js remove` from the same directory
-   and reload the extension. Review `git diff -- manifest.json` to confirm
-   that the local name and permission changes are gone.
-
-If a name change fails, check that the unpacked extension still uses the
-folder where you installed the helper. The host registration depends on the
-folder path. See [the toolbar architecture](ARCHITECTURE.md#toolbar-clock)
-for the message format and package exclusions.
-
 ## Tests
 
 ```sh
@@ -71,18 +45,16 @@ npm run test:browser
 Use `PLAYWRIGHT_BROWSERS_PATH` for a custom browser-cache location. Set
 `EE_HEADED_BROWSER_TESTS=1` to run activity scheduling checks in desktop windows.
 Browser tests exercise default-off/on/off activity behavior, native callback
-migration, direct namespace removal without callback wrappers, diagnostic redaction,
+migration, preservation of page event handlers, diagnostic redaction,
 attendance render settling, and obsolete AI response rejection.
 
-To check the toolbar clock and eTest behavior, run these tests from the repository root.
+To check the eTest behavior, run these tests from the repository root.
 
 ```sh
-node --test tests/local-clock.test.js tests/etest-enhancer.test.js tests/etest-results.test.js
-node --test tests-browser/toolbar.test.js tests-browser/page-behavior.test.js
+node --test tests/etest-enhancer.test.js tests/etest-results.test.js
+node --test tests-browser/page-behavior.test.js
 ```
 
-The Chromium toolbar test uses a staged copy without the native host. Check the
-icon, tooltip and return to the standard popup manually in Chrome and Firefox.
 For eTest, check a choice question without a paragraph, a dropdown and a fill-in
 question with a missing middle suggestion. Release Shift and confirm that
 the preview disappears, native placeholders return and answers stay unchanged.

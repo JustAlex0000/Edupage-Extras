@@ -80,38 +80,6 @@ The manifest script order is deliberate. Keep shared libraries before their
 consumers, grade modules before `grades-bootstrap.js`, and page bridges before
 the script they support.
 
-## Toolbar clock
-
-`menu/stealth-settings.js` stores the default-off `eeStealthMode` preference
-in `chrome.storage.local`. In `scripts/background.js`, `syncToolbar()` queues
-updates at startup and when the preference or extension language changes.
-The background draws the icon with `OffscreenCanvas` and sets the toolbar
-title and popup through `chrome.action`. Disabling the mode restores the
-manifest's icon, name and default popup. The switch stays disabled if the
-required action methods or canvas support are missing.
-
-`menu/clock.html` reads the device's local time and date. `menu/clock.js`
-updates the display at minute boundaries while the popup is open and uses
-`chrome.runtime.openOptionsPage()` to return to Settings. The clock makes
-no network requests and leaves existing page settings and analytics choices
-unchanged.
-
-The [optional Windows helper](CONTRIBUTING.md#optional-clock-helper-on-windows)
-is specific to an unpacked checkout. Its host allows only the extension
-origin derived from that checkout's path. When the local manifest includes
-`nativeMessaging`, the settings page sends `{"mode":"clock"}` or
-`{"mode":"normal"}` to `scripts-dev/local-clock.js`. The host changes the
-manifest name between `__MSG_eeClock__` and `__MSG_extName__`. The settings
-page sets `eeClockRecoveryPending` before contacting the host and commits the
-preference together with clearing that flag after acknowledgement, then reloads.
-On failure it requests the previous name and shows an error. If that request
-also fails, opening Settings retries the saved preference. With the helper
-installed, a toolbar failure leaves that preference intact.
-
-`scripts-dev/package-policy.js` removes the native permission and restores the
-original name in the staged manifest for both browsers. The shipping allowlist
-excludes the host script. Packaging leaves the developer's checkout intact.
-
 ## Activity shield
 
 In addition to its built-in EduPage and test-site matches, Stay Active can be
@@ -138,11 +106,7 @@ There is no separate eTest panic control.
 Native visibility transitions update reload blocking and pending animation requests
 before downstream events are suppressed. Disabling removes the reload blocker and
 moves pending animation callbacks back to native scheduling. Stable handles remain
-cancellable. The jQuery Sweep calls `.off()` on the exact `.etestplayeral` and `.etestaplayer`
-namespaces on `window` and `document`, immediately on activation and at 500ms
-intervals while enabled. It does not wrap registration, dispatch, or callbacks.
-Disabling stops removal and its timer; intentionally removed handlers remain
-removed. Script-load/readiness events also trigger active sweeps. The default-off
+cancellable. The shield leaves page-owned jQuery handlers intact. The default-off
 state has no polling timer. Browser suspension and cached
 native methods remain outside the feature's guarantees.
 

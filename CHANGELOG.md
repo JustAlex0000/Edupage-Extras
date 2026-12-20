@@ -6,9 +6,7 @@ log — this file starts at the Firefox-compatibility update.
 
 ## Unreleased
 
-- Add **Stealth mode** under Settings → Appearance. It replaces the toolbar
-  icon, tooltip and popup with a clock. Open Settings from the clock to switch
-  back. An optional Windows helper can also rename an unpacked installation.
+- Remove jQuery Sweep so Stay Active preserves the test player’s event handlers.
 - Fix missing Shift previews on multiple-choice and dropdown questions in the
   experimental eTest helper. Suggestions appear beside the question title.
   Fill-in suggestions still appear in empty fields.
