@@ -443,9 +443,6 @@
   "blockEscKeyDesc": { "message": "Stop the Escape key from reaching Edupage scripts (e.g. exiting a test's fullscreen mode)." },
   "toggleBlockEscKey": { "message": "Toggle block escape key" },
   "sectTestPlayer": { "message": "Test Player" },
-  "jquerySweep": { "message": "Remove Test Player Activity Listeners" },
-  "jquerySweepDesc": { "message": "Remove all jQuery handlers in the eTest player namespaces from the page and window while enabled. Disabling stops further removal; removed handlers are not restored." },
-  "toggleJquerySweep": { "message": "Toggle disable test player event listeners" },
   "fullscreenSpoof": { "message": "Suppress Fullscreen-Exit Events" },
   "fullscreenSpoofDesc": { "message": "Suppress downstream eTest fullscreen events. Native fullscreen state and earlier listeners remain observable." },
   "toggleFullscreenSpoof": { "message": "Toggle block fullscreen-exit detection" },
@@ -574,7 +571,6 @@
   "etestResults": { "message": "Show My Test Answers" },
   "etestResultsDesc": { "message": "Show your Test answers even if the question view is hidden, regardless of evaluation status. Only question visibility is changed." },
   "toggleEtestResults": { "message": "Toggle showing my test answers" },
-  "etestResultsInfo": { "message": "Edupage Extras: These are the answers you entered during the test, not an answer key." },
 
   "eeCompareTitle": { "message": "Compare timetables" },
   "eeCompareName": { "message": "Display name" },

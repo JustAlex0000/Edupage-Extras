@@ -443,9 +443,6 @@
   "blockEscKeyDesc": { "message": "Zabránit tomu, aby se klávesa Escape dostala do skriptů Edupage (např. opuštění fullscreen režimu testu)." },
   "toggleBlockEscKey": { "message": "Přepnout blokování klávesy Escape" },
   "sectTestPlayer": { "message": "Přehrávač testů" },
-  "jquerySweep": { "message": "Odstranit obsluhy aktivity testu" },
-  "jquerySweepDesc": { "message": "Během zapnutí odstraní všechny obsluhy jQuery v prostorech názvů přehrávače eTest ze stránky a okna. Vypnutí zastaví další odstraňování; odstraněné obsluhy se neobnoví." },
-  "toggleJquerySweep": { "message": "Přepnout vypnutí posluchačů událostí přehrávače testu" },
   "fullscreenSpoof": { "message": "Potlačit události opuštění celé obrazovky" },
   "fullscreenSpoofDesc": { "message": "Potlačí následné události celé obrazovky v eTestu. Nativní stav a dříve přidané obsluhy zůstávají pozorovatelné." },
   "toggleFullscreenSpoof": { "message": "Přepnout blokování detekce opuštění fullscreen" },
@@ -574,7 +571,6 @@
   "etestResults": { "message": "Zobrazit moje odpovědi v testech" },
   "etestResultsDesc": { "message": "Zobrazí tvoje odpovědi z testů i při skrytém zobrazení otázek a bez ohledu na stav vyhodnocení." },
   "toggleEtestResults": { "message": "Přepnout zobrazování mých odpovědí v testech" },
-  "etestResultsInfo": { "message": "Edupage Extras: Toto jsou odpovědi, které jsi vyplnil během testu, ne klíč správných odpovědí." },
 
   "eeCompareTitle": { "message": "Porovnat rozvrhy" },
   "eeCompareName": { "message": "Zobrazovaný název" },

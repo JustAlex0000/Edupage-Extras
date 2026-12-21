@@ -45,8 +45,21 @@ npm run test:browser
 Use `PLAYWRIGHT_BROWSERS_PATH` for a custom browser-cache location. Set
 `EE_HEADED_BROWSER_TESTS=1` to run activity scheduling checks in desktop windows.
 Browser tests exercise default-off/on/off activity behavior, native callback
-migration, direct namespace removal without callback wrappers, diagnostic redaction,
-attendance render settling, and obsolete AI response rejection. Live school skins, monitoring, and sleep/resume still need
+migration, preservation of page event handlers, diagnostic redaction,
+attendance render settling, and obsolete AI response rejection.
+
+To check the eTest behavior, run these tests from the repository root.
+
+```sh
+node --test tests/etest-enhancer.test.js tests/etest-results.test.js
+node --test tests-browser/page-behavior.test.js
+```
+
+For eTest, check a choice question without a paragraph, a dropdown and a fill-in
+question with a missing middle suggestion. Release Shift and confirm that
+the preview disappears, native placeholders return and answers stay unchanged.
+With **Show My Test Answers** enabled, check that reopening the results shows
+no extension banner. Live school skins, monitoring and sleep/resume still need
 an authorized manual check.
 
 `npm run lint:firefox` runs web-ext lint (also run by CI on every push/PR).
@@ -93,6 +106,8 @@ school-specific defaults off.
 `manifest.json`:
 
 1. Add a `## X.Y.Z — YYYY-MM-DD` section at the top of `CHANGELOG.md`.
+   Move the entries shipping in this release out of `Unreleased` into that
+   section. Remove the `Unreleased` heading if it is empty.
 2. `npm version patch|minor|major --no-git-tag-version` — the `version`
    lifecycle hook syncs `manifest.json` and stages it.
 3. Commit as `upd X.Y.Z <description>` (changelog + bump in the same

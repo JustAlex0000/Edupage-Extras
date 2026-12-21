@@ -25,7 +25,6 @@
     "eeActivityShieldClipboard",
     "eeActivityShieldAnimationFrame",
     "eeActivityShieldBlockEsc",
-    "eeActivityShieldJquerySweep",
     "eeActivityShieldFullscreenSpoof",
     "eeActivityShieldVisualIndicator",
     "eeActivityShieldLog",
@@ -45,7 +44,6 @@
     eeActivityShieldClipboard: true,
     eeActivityShieldAnimationFrame: true,
     eeActivityShieldBlockEsc: true,
-    eeActivityShieldJquerySweep: true,
     eeActivityShieldFullscreenSpoof: true,
     eeActivityShieldVisualIndicator: false,
     eeActivityShieldLog: false,
@@ -66,7 +64,6 @@
     clipboard: "eeActivityShieldClipboard",
     animationFrame: "eeActivityShieldAnimationFrame",
     blockEsc: "eeActivityShieldBlockEsc",
-    jquerySweep: "eeActivityShieldJquerySweep",
     fullscreenSpoof: "eeActivityShieldFullscreenSpoof",
   };
   let channel = null;

@@ -997,7 +997,7 @@ const DIAGNOSTICS_BOOLEAN_SETTINGS = new Set([
   "eeActivityShieldVisibilityEvents", "eeActivityShieldFocus", "eeActivityShieldBlur",
   "eeActivityShieldRedirect", "eeActivityShieldMouseleave", "eeActivityShieldMouseout",
   "eeActivityShieldPointercapture", "eeActivityShieldClipboard", "eeActivityShieldAnimationFrame",
-  "eeActivityShieldBlockEsc", "eeActivityShieldJquerySweep", "eeActivityShieldFullscreenSpoof",
+  "eeActivityShieldBlockEsc", "eeActivityShieldFullscreenSpoof",
   "eeActivityShieldVisualIndicator", "eeActivityShieldLog",
 ]);
 const DIAGNOSTICS_ENUM_SETTINGS = {

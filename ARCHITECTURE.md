@@ -53,7 +53,9 @@ portal. There is no framework or build step during development: the files in
 - `scripts/etest-enhancer.js` owns eTest copying and the experimental question
   helper UI.
 - `scripts/etest-results-bridge.js` passes the opt-in `eeEtestResultsEnabled`
-  preference to `etest-results-main.js` in the page world. The latter wraps
+  preference to `etest-results-main.js` in the page world. The bridge publishes
+  only that boolean through the hidden `ee-etest-results-port` element. It
+  adds no visible content to the results panel. The page script wraps
   only `zobrazovatOtazky` for the signed-in student's loaded results in the
   `l2or3` results view, independently of evaluation status names. Missing result
   rows, other users, and other levels retain native behavior.
@@ -104,11 +106,7 @@ There is no separate eTest panic control.
 Native visibility transitions update reload blocking and pending animation requests
 before downstream events are suppressed. Disabling removes the reload blocker and
 moves pending animation callbacks back to native scheduling. Stable handles remain
-cancellable. The jQuery Sweep calls `.off()` on the exact `.etestplayeral` and `.etestaplayer`
-namespaces on `window` and `document`, immediately on activation and at 500ms
-intervals while enabled. It does not wrap registration, dispatch, or callbacks.
-Disabling stops removal and its timer; intentionally removed handlers remain
-removed. Script-load/readiness events also trigger active sweeps. The default-off
+cancellable. The shield leaves page-owned jQuery handlers intact. The default-off
 state has no polling timer. Browser suspension and cached
 native methods remain outside the feature's guarantees.
 
@@ -308,9 +306,16 @@ plain-text answer without explanations. It keeps replies in memory
 for the current player and shows the answer or a request error while the
 pointer is over the question and Shift is held. Fill-in suggestions temporarily
 replace length hints only in empty fields with a corresponding answer.
-Other replies appear inline beside the prompt. Cached suggestions ignore
-selection markers when comparing question text. Both use `eeEtestHintOpacity`
-(10–100%, default 35%). Previewing never changes answer values.
+For other replies, `showAiAnswer()` appends an inline preview to a visible
+direct child `.etest-question-title`. If that title is missing or hidden, it
+looks for a visible prompt, including `.etest-question-composite` blocks,
+and skips answer lists. As a last resort it prepends the preview to the
+question. Releasing Shift or leaving the question removes the preview and
+restores native placeholders without changing answer values.
+
+Cached suggestions ignore selection markers when comparing question text.
+Length placeholders and AI suggestions share `eeEtestHintOpacity`
+(10–100%, default 35%).
 
 ## Settings and storage
 

@@ -173,14 +173,10 @@ async function firefoxControl(page, nonce, request) {
   }), { nonce, request });
 }
 
-async function waitForSweepRemoval(page) {
-  await page.waitForFunction(() => window.auditExactHandlerCounts().every(count => count === 0));
-}
-
 for (const browserName of ["chromium", "firefox"]) {
   const coverage = browserName === "chromium"
-    ? "actual extension storage, hard jQuery sweep toggles, and Settings diagnostics"
-    : "actual temporary add-on storage, hard jQuery sweep toggles, and background diagnostics";
+    ? "actual extension storage, jQuery listener preservation, and Settings diagnostics"
+    : "actual temporary add-on storage, jQuery listener preservation, and background diagnostics";
   test(`${browserName}: ${coverage}`, { timeout: 90_000 }, async (t) => {
     const { context, extensionOrigin, controlNonce, cleanup } = await launchExtension(browserName);
     try {
@@ -191,7 +187,6 @@ for (const browserName of ["chromium", "firefox"]) {
       await page.waitForFunction(() => typeof window.auditDispatch === "function");
       await page.waitForFunction(() => Object.hasOwn(document, "hidden"));
       const untouched = { player: 1, lookalike: 1, ordinary: 1, late: 0, afterOff: 0 };
-      const removed = { player: 0, lookalike: 1, ordinary: 1, late: 0, afterOff: 0 };
       assert.deepEqual(await page.evaluate(() => window.auditDispatch()), untouched);
       assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), untouched);
       assert.equal(await page.evaluate(() => jQuery.event.dispatch === window.auditOriginalDispatch), true);
@@ -229,47 +224,23 @@ for (const browserName of ["chromium", "firefox"]) {
 
       const initial = await readStorage("eeActivityShieldEnabled");
       assert.notEqual(initial.eeActivityShieldEnabled, true);
-      await saveStorage({ eeActivityShieldEnabled: true, eeActivityShieldJquerySweep: true });
-      await waitForSweepRemoval(page);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatch()), removed);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), removed);
-      assert.deepEqual(await page.evaluate(() => window.auditExactHandlerCounts()), [0, 0]);
-      assert.equal(await page.evaluate(() => jQuery.event.add === window.auditOriginalAdd), true);
-      assert.equal(await page.evaluate(() => jQuery.event.dispatch === window.auditOriginalDispatch), true);
-      await page.evaluate(() => {
-        jQuery(window).on("enterBackgroundHandler.etestaplayer", () => window.auditCalls.late++);
-        jQuery(document).on("enterBackgroundHandler.etestplayeral", () => window.auditDocumentCalls.late++);
-      });
-      await waitForSweepRemoval(page);
-      assert.deepEqual(await page.evaluate(() => window.auditExactHandlerCounts()), [0, 0]);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatch()), removed);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), removed);
-
-      await page.evaluate(() => window.postMessage({ type: "ee-activity-shield-preferences", preferences: { enabled: false, jquerySweep: false } }, "*"));
-      await page.evaluate(() => {
-        jQuery(window).on("enterBackgroundHandler.etestaplayer", () => window.auditCalls.late++);
-        jQuery(document).on("enterBackgroundHandler.etestplayeral", () => window.auditDocumentCalls.late++);
-      });
-      await waitForSweepRemoval(page);
-      assert.deepEqual(await page.evaluate(() => window.auditExactHandlerCounts()), [0, 0]);
-      await saveStorage({ eeActivityShieldEnabled: false });
-      assert.deepEqual(await page.evaluate(() => window.auditDispatch()), removed);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), removed);
-      await page.evaluate(() => {
-        jQuery(window).on("enterBackgroundHandler.extra.etestplayeral", () => window.auditCalls.afterOff++);
-        jQuery(document).on("enterBackgroundHandler.etestaplayer.extra", () => window.auditDocumentCalls.afterOff++);
-      });
-      await page.waitForTimeout(1100);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatch()), { ...removed, afterOff: 1 });
-      assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), { ...removed, afterOff: 1 });
-      await saveStorage({ eeActivityShieldEnabled: true });
-      await waitForSweepRemoval(page);
-      assert.deepEqual(await page.evaluate(() => window.auditExactHandlerCounts()), [0, 0]);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatch()), removed);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), removed);
-      await saveStorage({ eeActivityShieldEnabled: false });
-      assert.deepEqual(await page.evaluate(() => window.auditDispatch()), removed);
-      assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), removed);
+      for (const enabled of [true, false]) {
+        await saveStorage({ eeActivityShieldEnabled: enabled });
+        await page.waitForFunction(expected => {
+          let blocked = true;
+          const probe = () => { blocked = false; };
+          window.addEventListener("copy", probe);
+          window.dispatchEvent(new Event("copy"));
+          window.removeEventListener("copy", probe);
+          return blocked === expected;
+        }, enabled);
+        if (enabled) {
+          await page.evaluate(() => window.postMessage({ type: "ee-activity-shield-preferences", preferences: { enabled: false } }, "*"));
+        }
+        assert.deepEqual(await page.evaluate(() => window.auditExactHandlerCounts()), [1, 1]);
+        assert.deepEqual(await page.evaluate(() => window.auditDispatch()), untouched);
+        assert.deepEqual(await page.evaluate(() => window.auditDispatchDocument()), untouched);
+      }
       const exposure = await page.evaluate(() => ({
         domPort: Boolean(document.getElementById("ee-activity-shield-port")),
         nativeStateAttributes: document.querySelectorAll("[data-native-hidden], [data-native-visibility-state]").length,
@@ -280,7 +251,7 @@ for (const browserName of ["chromium", "firefox"]) {
       assert.equal(exposure.nativeStateAttributes, 0);
       assert.equal(exposure.nativeStateEvents, 0);
       // The only payload with preferences was the deliberate forged message above.
-      assert.deepEqual(exposure.publicPayloads, [{ type: "ee-activity-shield-preferences", preferences: { enabled: false, jquerySweep: false } }]);
+      assert.deepEqual(exposure.publicPayloads, [{ type: "ee-activity-shield-preferences", preferences: { enabled: false } }]);
 
       await saveStorage({ eeAutoLoginPreferredAccount: PRIVATE_TEXT, eeAiApiKeyOpenai: "SYNTHETIC_SECRET" });
       const report = await generateReport(true);

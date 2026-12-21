@@ -15,7 +15,7 @@
   const FLAGS = [
     "enabled", "log", "visibilityState", "hidden", "visibilityEvents", "focus",
     "blur", "redirect", "mouseleave", "mouseout", "pointercapture", "clipboard",
-    "animationFrame", "blockEsc", "jquerySweep", "fullscreenSpoof",
+    "animationFrame", "blockEsc", "fullscreenSpoof",
   ];
   let preferences = Object.create(null);
 
@@ -217,7 +217,6 @@
     reloadDestination = null;
     syncRedirect();
     syncAnimationFrames();
-    discoverJquery();
     if (active("visibilityEvents")) block(event);
   };
 
@@ -369,38 +368,6 @@
     debug("Could not wrap animation frame APIs", error);
   }
 
-  // These two player namespaces are intentionally removed. Disabling stops
-  // further stripping; a reload is needed to recreate deleted handlers.
-  let jqueryTimer = null;
-
-  function discoverJquery() {
-    if (!active("jquerySweep")) return;
-    const jq = window.jQuery || window.$;
-    if (typeof jq !== "function" || typeof jq.fn?.off !== "function") return;
-    try {
-      jq(document).off(".etestplayeral").off(".etestaplayer");
-      jq(window).off(".etestplayeral").off(".etestaplayer");
-    } catch (error) {
-      debug("Could not remove eTest player jQuery listeners", error);
-    }
-  }
-
-  function syncJquerySweep() {
-    if (!active("jquerySweep")) {
-      if (jqueryTimer !== null) clearInterval(jqueryTimer);
-      jqueryTimer = null;
-    } else {
-      discoverJquery();
-      if (jqueryTimer === null) jqueryTimer = setInterval(discoverJquery, 500);
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", discoverJquery);
-  window.addEventListener("pageshow", discoverJquery);
-  window.addEventListener("load", (event) => {
-    if (event.target === window || event.target === document || event.target?.tagName === "SCRIPT") discoverJquery();
-  }, true);
-
   // Suppress downstream fullscreen handlers and request a layout refresh.
   // Native fullscreen properties and earlier window listeners remain observable.
   ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange"].forEach((name) => {
@@ -433,7 +400,6 @@
       revision = data.revision;
       syncRedirect();
       syncAnimationFrames();
-      syncJquerySweep();
     };
     channel.postMessage({ type: "connected" });
   };

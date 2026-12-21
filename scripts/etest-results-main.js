@@ -83,16 +83,11 @@
     deadline = pending = null;
   }
 
-  function notifyView() {
-    document.dispatchEvent(new Event("ee-etest-results-render"));
-  }
-
   function watch() {
     const installed = install();
     if (installed) {
       try { refreshVisibleResults(); } catch (_) { /* Unsupported renderer. */ }
     }
-    notifyView();
     if (!enabled || !onResultsRoute()) {
       stopWatching();
       return installed;
@@ -106,7 +101,6 @@
         if (installed) {
           try { refreshVisibleResults(); } catch (_) { /* Unsupported renderer. */ }
         }
-        notifyView();
         if (!onResultsRoute()) stopWatching();
       }, 80);
     });
@@ -123,7 +117,6 @@
     if (!watch()) {
       try { refreshVisibleResults(); } catch (_) { /* Fail quietly on unsupported pages. */ }
     }
-    notifyView();
   }
 
   document.addEventListener("ee-etest-results-state", sync);

@@ -312,69 +312,9 @@ test("storage bridge waits for body and transmits only the boolean preference", 
   assert.equal(port.dataset.enabled, "false");
   storageChange({ eeEtestResultsEnabled: { newValue: true } }, "local");
   assert.equal(port.dataset.enabled, "true");
+  assert.deepEqual([...elements.keys()], ["ee-etest-results-port"]);
   storageChange({ eeEtestResultsEnabled: {} }, "local");
   assert.equal(port.dataset.enabled, "false");
   assert.deepEqual(Object.keys(port.dataset), ["enabled"]);
   assert.ok(events.every((event) => event === "ee-etest-results-state"));
-});
-
-test("localized results banner is unique, follows redraws, and cleans up", () => {
-  const listeners = {};
-  const elements = new Map();
-  let storageChange;
-  let panel = null;
-  const makePanel = () => {
-    const page = {};
-    const question = { parentElement: page, before(elem) {
-      elem.parentElement = page;
-      elem.nextElementSibling = this;
-      elements.set(elem.id, elem);
-    } };
-    return { page, question, querySelector: () => question };
-  };
-  const document = {
-    body: { append: (elem) => elements.set(elem.id, elem) },
-    getElementById: (id) => elements.get(id),
-    querySelector: () => panel,
-    createElement: () => ({
-      dataset: {}, style: {}, setAttribute(name, value) { this[name] = value; },
-      remove() { elements.delete(this.id); this.parentElement = null; },
-    }),
-    addEventListener: (name, callback) => { listeners[name] = callback; },
-    dispatchEvent: (event) => listeners[event.type]?.(),
-  };
-  const window = { location: { pathname: "/elearning/" } };
-  window.top = window;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../scripts/lib/ee-common.js"), "utf8") + "\n" + fs.readFileSync(path.join(__dirname, "../scripts/etest-results-bridge.js"), "utf8"), {
-    window, document,
-    Event: function (type) { this.type = type; },
-    chrome: {
-      runtime: {}, i18n: { getMessage: (key) => key === "etestResultsInfo" ? "Lokalizovaný informačný text" : "" },
-      storage: {
-        local: { get: (defaults, done) => done(defaults) },
-        onChanged: { addListener: (listener) => { storageChange = listener; } },
-      },
-    },
-  });
-  panel = makePanel();
-  storageChange({ eeEtestResultsEnabled: { newValue: true } }, "local");
-  const banner = elements.get("ee-etest-results-info");
-  assert.equal(banner.textContent, "Lokalizovaný informačný text");
-  assert.equal(banner.role, "note");
-  assert.equal(banner.parentElement, panel.page);
-  assert.equal(banner.nextElementSibling, panel.question);
-  listeners["ee-etest-results-render"]();
-  assert.equal(elements.get("ee-etest-results-info"), banner);
-  panel = makePanel();
-  listeners["ee-etest-results-render"]();
-  assert.equal(banner.parentElement, panel.page);
-  assert.equal(banner.nextElementSibling, panel.question);
-  window.location.pathname = "/timeline/";
-  listeners["ee-etest-results-render"]();
-  assert.equal(elements.has("ee-etest-results-info"), false);
-  window.location.pathname = "/elearning/";
-  listeners["ee-etest-results-render"]();
-  assert.ok(elements.has("ee-etest-results-info"));
-  storageChange({ eeEtestResultsEnabled: { newValue: false } }, "local");
-  assert.equal(elements.has("ee-etest-results-info"), false);
 });
